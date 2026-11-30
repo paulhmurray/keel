@@ -7,17 +7,17 @@ void main() {
       const original = StakeholderMapContent(stakeholders: [
         StakeholderDot(
           id: 'd1',
-          personId: 'p1',
+          personIds: ['p1'],
           positionX: 0.85,
           positionY: 0.2,
           notes: 'Highest priority',
         ),
-        StakeholderDot(id: 'd2', personId: 'p2'),
+        StakeholderDot(id: 'd2', personIds: ['p2']),
       ]);
       final back =
           StakeholderMapContent.decode(original.encode());
       expect(back.stakeholders, hasLength(2));
-      expect(back.stakeholders[0].personId, 'p1');
+      expect(back.stakeholders[0].personIds.single, 'p1');
       expect(back.stakeholders[0].positionX, closeTo(0.85, 1e-9));
       expect(back.stakeholders[0].positionY, closeTo(0.2, 1e-9));
       expect(back.stakeholders[0].notes, 'Highest priority');
@@ -50,9 +50,9 @@ void main() {
 
     test('notes omitted from serialised form when null or empty', () {
       const c = StakeholderMapContent(stakeholders: [
-        StakeholderDot(id: 'd1', personId: 'p1', notes: 'has notes'),
-        StakeholderDot(id: 'd2', personId: 'p2'),
-        StakeholderDot(id: 'd3', personId: 'p3', notes: ''),
+        StakeholderDot(id: 'd1', personIds: ['p1'], notes: 'has notes'),
+        StakeholderDot(id: 'd2', personIds: ['p2']),
+        StakeholderDot(id: 'd3', personIds: ['p3'], notes: ''),
       ]);
       final raw = c.encode();
       final back = StakeholderMapContent.decode(raw);
@@ -72,7 +72,7 @@ void main() {
   group('containsPerson', () {
     test('returns true only when a dot for that person exists', () {
       const c = StakeholderMapContent(stakeholders: [
-        StakeholderDot(id: 'd1', personId: 'p1'),
+        StakeholderDot(id: 'd1', personIds: ['p1']),
       ]);
       expect(c.containsPerson('p1'), isTrue);
       expect(c.containsPerson('p2'), isFalse);
@@ -81,7 +81,7 @@ void main() {
 
   group('StakeholderDot.copyWith', () {
     test('clamps positions to [0,1]', () {
-      const a = StakeholderDot(id: 'd', personId: 'p');
+      const a = StakeholderDot(id: 'd', personIds: ['p']);
       expect(a.copyWith(positionX: 2.0).positionX, 1.0);
       expect(a.copyWith(positionX: -0.3).positionX, 0.0);
       expect(a.copyWith(positionY: 1.5).positionY, 1.0);
@@ -90,7 +90,7 @@ void main() {
 
     test('notes sentinel: no-arg preserves, explicit null clears', () {
       const a =
-          StakeholderDot(id: 'd', personId: 'p', notes: 'kept');
+          StakeholderDot(id: 'd', personIds: ['p'], notes: 'kept');
       expect(a.copyWith(positionX: 0.1).notes, 'kept');
       expect(a.copyWith(notes: null).notes, isNull);
     });
