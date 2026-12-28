@@ -55,6 +55,9 @@ class ProgrammePulseWidget extends StatelessWidget {
       case 'red':
         prev = Rag.red;
         break;
+      case 'complete':
+        prev = Rag.complete;
+        break;
     }
     return StatusCalculator.computeTrend(_effectiveRag, prev);
   }
@@ -69,6 +72,8 @@ class ProgrammePulseWidget extends StatelessWidget {
         return KColors.red;
       case Rag.notStarted:
         return KColors.textMuted;
+      case Rag.complete:
+        return KColors.blue;
     }
   }
 
@@ -82,6 +87,8 @@ class ProgrammePulseWidget extends StatelessWidget {
         return KColors.redDim;
       case Rag.notStarted:
         return KColors.surface2;
+      case Rag.complete:
+        return KColors.blueDim;
     }
   }
 

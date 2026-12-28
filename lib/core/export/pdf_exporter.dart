@@ -696,8 +696,12 @@ class PdfExporter {
         return PdfColors.red;
       case 'amber':
         return PdfColors.orange;
-      default:
+      case 'green':
         return PdfColors.green;
+      case 'complete':
+        return PdfColors.blue;
+      default:
+        return PdfColors.grey600;
     }
   }
 

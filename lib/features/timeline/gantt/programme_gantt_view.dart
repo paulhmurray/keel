@@ -79,12 +79,13 @@ const _kActivityTypeLabels = {
   'ongoing': 'Ongoing / Recurring',
   'gate': '◈ Gate / Approval',
 };
-const _kRagStatuses = ['not_started', 'green', 'amber', 'red'];
+const _kRagStatuses = ['not_started', 'green', 'amber', 'red', 'complete'];
 const _kRagLabels = {
   'not_started': 'Not Started',
   'green': 'Green – On Track',
   'amber': 'Amber – At Risk',
   'red': 'Red – Off Track',
+  'complete': 'Complete ✓',
 };
 
 // ─── Keyboard intents ─────────────────────────────────────────────────────────
@@ -835,6 +836,28 @@ class _ProgrammeGanttContentState extends State<_ProgrammeGanttContent> {
     await _db.programmeGanttDao.reorderActivitiesWithinWp(wpId, siblings);
     await _load();
     await _repushWp(wpId);
+  }
+
+  /// One-click status change from the work package row (incl. Complete).
+  Future<void> _setWpStatus(TimelineWorkPackage wp, String status) async {
+    if (status == wp.ragStatus) return;
+    await _db.programmeGanttDao.upsertWorkPackage(
+      TimelineWorkPackagesCompanion(
+        id: Value(wp.id),
+        projectId: Value(wp.projectId),
+        name: Value(wp.name),
+        ragStatus: Value(status),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    if (!mounted) return;
+    final saved = (await _db.programmeGanttDao.getWorkPackages(
+      widget.projectId,
+    )).where((w) => w.id == wp.id).firstOrNull;
+    if (saved != null && mounted) {
+      await buildCascadeService(context).pushWorkPackage(saved);
+    }
+    _load();
   }
 
   Future<void> _openEditWp(TimelineWorkPackage wp) async {
@@ -1954,7 +1977,13 @@ class _ProgrammeGanttContentState extends State<_ProgrammeGanttContent> {
                   _CascadedFromTag(sourceProjectId: row.wp.sourceProjectId!),
                   const SizedBox(width: 4),
                 ],
-                _RagDot(row.wp.ragStatus),
+                if (isCascaded)
+                  _RagDot(row.wp.ragStatus)
+                else
+                  _WpStatusMenu(
+                    status: row.wp.ragStatus,
+                    onChanged: (s) => _setWpStatus(row.wp, s),
+                  ),
                 const SizedBox(width: 4),
                 if (!isCascaded)
                   _RowIconButton(
@@ -3074,6 +3103,15 @@ class _RagDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (status == 'complete') {
+      return Padding(
+        padding: const EdgeInsets.only(right: 3),
+        child: Tooltip(
+          message: 'Complete',
+          child: Icon(Icons.check_circle, size: 10, color: KColors.blue),
+        ),
+      );
+    }
     final color = switch (status) {
       'green' => KColors.phosphor,
       'amber' => KColors.amber,
@@ -3085,6 +3123,52 @@ class _RagDot extends StatelessWidget {
       height: 6,
       margin: const EdgeInsets.only(right: 4),
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+/// The work package row's status dot, as a menu: change RAG or mark the
+/// work package complete without opening the edit dialog.
+class _WpStatusMenu extends StatelessWidget {
+  final String status;
+  final ValueChanged<String> onChanged;
+
+  const _WpStatusMenu({required this.status, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: 'Status: ${_kRagLabels[status] ?? 'Not Started'}',
+      color: KColors.surface2,
+      padding: EdgeInsets.zero,
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        for (final s in _kRagStatuses)
+          PopupMenuItem<String>(
+            value: s,
+            height: 32,
+            child: Row(
+              children: [
+                _RagDot(s),
+                const SizedBox(width: 6),
+                Text(
+                  _kRagLabels[s]!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: s == status ? FontWeight.w700 : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+          child: _RagDot(status),
+        ),
+      ),
     );
   }
 }

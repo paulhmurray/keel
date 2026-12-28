@@ -90,6 +90,7 @@ class PerProjectPulse extends StatelessWidget {
     Rag.amber => 2,
     Rag.green => 1,
     Rag.notStarted => 0,
+    Rag.complete => 0,
   };
 
   Future<_PulseData> _load() async {
@@ -416,6 +417,7 @@ class _RagChip extends StatelessWidget {
       Rag.amber => (KColors.amber, KColors.amberDim),
       Rag.red => (KColors.red, KColors.redDim),
       Rag.notStarted => (KColors.textMuted, KColors.surface2),
+      Rag.complete => (KColors.blue, KColors.blueDim),
     };
     return Container(
       width: 52,

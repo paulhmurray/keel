@@ -73,6 +73,9 @@ void main() {
   });
 
   group('ragColor', () {
+    test('complete → blue', () {
+      expect(ragColor('complete'), KColors.blue);
+    });
     test('green → phosphor', () {
       expect(ragColor('green'), KColors.phosphor);
     });

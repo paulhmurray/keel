@@ -28,6 +28,7 @@ class ProgrammeRagWidget extends StatelessWidget {
     Rag.amber => KColors.amber,
     Rag.red => KColors.red,
     Rag.notStarted => KColors.textMuted,
+    Rag.complete => KColors.blue,
   };
 
   Color get _ragBg => switch (rag) {
@@ -35,6 +36,7 @@ class ProgrammeRagWidget extends StatelessWidget {
     Rag.amber => KColors.amberDim,
     Rag.red => KColors.redDim,
     Rag.notStarted => KColors.surface,
+    Rag.complete => KColors.blueDim,
   };
 
   @override
@@ -131,6 +133,8 @@ class ProgrammeRagWidget extends StatelessWidget {
     // Override by setting ALL work packages to the chosen RAG,
     // or — when clearing — to not_started. PM can adjust per-WP in Plan view.
     for (final wp in wps) {
+      // A finished work package stays finished.
+      if (wp.ragStatus == 'complete') continue;
       await db.programmeGanttDao.upsertWorkPackage(
         TimelineWorkPackagesCompanion(
           id: Value(wp.id),

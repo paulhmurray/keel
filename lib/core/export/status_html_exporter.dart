@@ -40,12 +40,14 @@ class StatusHtmlExporter {
       Rag.amber      => '#f59e0b',
       Rag.red        => '#ef4444',
       Rag.notStarted => '#64748b',
+      Rag.complete   => '#3b82f6',
     };
     final ragBg = switch (data.programmeRag) {
       Rag.green      => '#0d3325',
       Rag.amber      => '#3d2b05',
       Rag.red        => '#3f1515',
       Rag.notStarted => '#1a1f2e',
+      Rag.complete   => '#0f1f3d',
     };
     final weekStr =
         '${_dayOrd(weekOf.day)} ${_month(weekOf.month)} ${weekOf.year}';
@@ -73,6 +75,7 @@ class StatusHtmlExporter {
   td { padding: 6px 8px; border-bottom: 1px solid #1e2538; font-size: 12px; }
   .rag-green { color: #34d399; font-weight: 600; }
   .rag-amber { color: #fbbf24; font-weight: 600; }
+  .rag-complete { color: #60a5fa; font-weight: 600; }
   .rag-red   { color: #ef4444; font-weight: 600; }
   .rag-na    { color: #64748b; }
   .milestone-row { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid #1e2538; }
@@ -144,6 +147,7 @@ class StatusHtmlExporter {
         Rag.amber      => 'rag-amber',
         Rag.red        => 'rag-red',
         Rag.notStarted => 'rag-na',
+        Rag.complete   => 'rag-complete',
       };
       final trend = ws.trend == RagTrend.noData
           ? '—'

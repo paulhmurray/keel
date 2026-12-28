@@ -110,6 +110,7 @@ class _WorkstreamRow extends StatelessWidget {
     Rag.amber => KColors.amber,
     Rag.red => KColors.red,
     Rag.notStarted => KColors.textMuted,
+    Rag.complete => KColors.blue,
   };
 
   Color get _ragBg => switch (ws.rag) {
@@ -117,6 +118,7 @@ class _WorkstreamRow extends StatelessWidget {
     Rag.amber => KColors.amberDim,
     Rag.red => KColors.redDim,
     Rag.notStarted => Colors.transparent,
+    Rag.complete => KColors.blueDim,
   };
 
   @override

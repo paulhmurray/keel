@@ -11,6 +11,7 @@ Color ragColor(String rag) => switch (rag) {
       'red' => KColors.red,
       'amber' => KColors.amber,
       'green' => KColors.phosphor,
+      'complete' => KColors.blue,
       _ => KColors.textMuted,
     };
 
@@ -18,6 +19,7 @@ String ragLetter(String rag) => switch (rag) {
       'red' => 'R',
       'amber' => 'A',
       'green' => 'G',
+      'complete' => '✓',
       _ => '–',
     };
 

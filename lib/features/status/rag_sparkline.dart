@@ -116,6 +116,8 @@ Color ragColor(String rag) {
       return KColors.amber;
     case 'red':
       return KColors.red;
+    case 'complete':
+      return KColors.blue;
     default:
       return KColors.textMuted;
   }
@@ -129,6 +131,8 @@ String _ragLabel(String rag) {
       return 'Amber';
     case 'red':
       return 'Red';
+    case 'complete':
+      return 'Complete';
     default:
       return 'Not started';
   }

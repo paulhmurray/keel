@@ -7,7 +7,10 @@ import 'status_snapshot_decoder.dart' show SnapshotRisk;
 
 // ─── RAG enum ─────────────────────────────────────────────────────────────────
 
-enum Rag { green, amber, red, notStarted }
+/// [complete] is for work packages that are done: it never makes the
+/// programme RAG worse, and the programme reads Complete only when every
+/// work package is.
+enum Rag { green, amber, red, notStarted, complete }
 
 extension RagExtension on Rag {
   String get label => switch (this) {
@@ -15,6 +18,7 @@ extension RagExtension on Rag {
         Rag.amber      => 'Amber',
         Rag.red        => 'Red',
         Rag.notStarted => 'Not started',
+        Rag.complete   => 'Complete',
       };
 
   String get value => switch (this) {
@@ -22,6 +26,7 @@ extension RagExtension on Rag {
         Rag.amber      => 'amber',
         Rag.red        => 'red',
         Rag.notStarted => 'not_started',
+        Rag.complete   => 'complete',
       };
 }
 
@@ -29,6 +34,7 @@ Rag ragFromString(String? s) => switch (s) {
       'green'       => Rag.green,
       'amber'       => Rag.amber,
       'red'         => Rag.red,
+      'complete'    => Rag.complete,
       _             => Rag.notStarted,
     };
 
@@ -132,9 +138,14 @@ class ProgrammeStatusData {
 
 class StatusCalculator {
   /// Compute programme RAG from a list of work package RAG values.
-  /// RED beats AMBER beats GREEN. Not-started is ignored.
+  /// RED beats AMBER beats GREEN. Not-started and complete are ignored,
+  /// except that a programme whose work packages are ALL complete is
+  /// complete.
   static Rag computeProgrammeRag(List<TimelineWorkPackage> wps) {
     if (wps.isEmpty) return Rag.notStarted;
+    if (wps.every((wp) => ragFromString(wp.ragStatus) == Rag.complete)) {
+      return Rag.complete;
+    }
     Rag result = Rag.notStarted;
     for (final wp in wps) {
       final r = ragFromString(wp.ragStatus);
@@ -159,6 +170,7 @@ class StatusCalculator {
         Rag.amber      => 2,
         Rag.red        => 1,
         Rag.notStarted => 0,
+        Rag.complete   => 4,
       };
 
   /// Parse workstream RAG map from a snapshot's JSON string.

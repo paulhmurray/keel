@@ -34,6 +34,7 @@ TimelineActivity _activity({
 
 TimelineWorkPackage _wp({
   String id = 'wp-1',
+  String rag = 'not_started',
   int? cascadeStartMonth,
   int? cascadeEndMonth,
 }) {
@@ -44,7 +45,7 @@ TimelineWorkPackage _wp({
     name: id,
     colourTheme: 'wp1',
     sortOrder: 0,
-    ragStatus: 'not_started',
+    ragStatus: rag,
     cascadeStartMonth: cascadeStartMonth,
     cascadeEndMonth: cascadeEndMonth,
     createdAt: now,
@@ -63,6 +64,36 @@ void main() {
   final labels = [
     'Jun 26', 'Jul 26', 'Aug 26', 'Sep 26', 'Oct 26', 'Nov 26', 'Dec 26',
   ];
+
+  group('work package Complete', () {
+    Rag prog(List<String> rags) => StatusCalculator.computeProgrammeRag([
+          for (var i = 0; i < rags.length; i++) _wp(id: 'w$i', rag: rags[i]),
+        ]);
+
+    test('round-trips as a status value', () {
+      expect(ragFromString('complete'), Rag.complete);
+      expect(Rag.complete.value, 'complete');
+      expect(Rag.complete.label, 'Complete');
+    });
+
+    test('a finished work package never colours the programme', () {
+      expect(prog(['complete', 'green']), Rag.green);
+      expect(prog(['complete', 'amber', 'green']), Rag.amber);
+      expect(prog(['complete', 'not_started']), Rag.notStarted);
+    });
+
+    test('the programme is complete only when every work package is', () {
+      expect(prog(['complete', 'complete']), Rag.complete);
+      expect(prog(['complete', 'red']), Rag.red);
+    });
+
+    test('finishing a work package reads as an improvement', () {
+      expect(
+        StatusCalculator.computeTrend(Rag.complete, Rag.green),
+        RagTrend.improved,
+      );
+    });
+  });
 
   group('upcomingMilestones — month0Date anchor', () {
     test('includes milestones inside the 90-day window', () {
