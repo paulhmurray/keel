@@ -15,7 +15,10 @@ workflows:
       # Pinned to the locally-tested version (see release.yml) — latest
       # stable's Dart no longer compiles the pinned pdfrx 1.3.5.
       flutter: 3.41.4
-      xcode: latest
+      # Pinned: Xcode 27 (latest from Dec 2026) breaks Flutter 3.41.4's
+      # framework check (`lipo -verify_arch` fails on a fat binary that
+      # holds both archs). Move to latest with the next Flutter upgrade.
+      xcode: 26.6
       cocoapods: default
       groups:
         - apple_credentials   # contains APP_STORE_CONNECT_* vars (see below)
