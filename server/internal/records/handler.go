@@ -19,6 +19,9 @@ const (
 	KeyLen         = 32 // HMAC-SHA256
 	DefaultPull    = 500
 	MaxPull        = 1000
+	// MaxPullBytes keeps one pull page well inside the 256 MB VM, however
+	// large individual records are (1000 × 1 MiB would not be).
+	MaxPullBytes   = 8 << 20
 	maxWrapBytes   = 4096
 	maxParamsBytes = 1024
 )
@@ -219,7 +222,7 @@ func (h *Handler) PullRecords(c *gin.Context) {
 	if limit > MaxPull {
 		limit = MaxPull
 	}
-	recs, latest, err := h.store.Pull(c.Request.Context(), c.GetString("userID"), since, limit)
+	recs, latest, err := h.store.Pull(c.Request.Context(), c.GetString("userID"), since, limit, MaxPullBytes)
 	if err != nil {
 		fail(c, http.StatusInternalServerError, "internal", "failed to read records")
 		return

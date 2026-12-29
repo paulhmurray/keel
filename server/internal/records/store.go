@@ -91,8 +91,10 @@ type Store interface {
 	// matches the stored version is accepted with the next sequence
 	// numbers; the rest come back as conflicts.
 	Push(ctx context.Context, userID string, recs []PushRecord) (PushResult, error)
-	// Pull returns up to limit records with seq > since, in seq order.
-	Pull(ctx context.Context, userID string, since int64, limit int) ([]Record, int64, error)
+	// Pull returns up to limit records with seq > since, in seq order,
+	// stopping early once the blobs returned exceed maxBytes (always at
+	// least one record, so a large record can't stall a cursor).
+	Pull(ctx context.Context, userID string, since int64, limit int, maxBytes int) ([]Record, int64, error)
 	// Migrate moves the account to sync_version 2 (idempotent).
 	Migrate(ctx context.Context, userID string) error
 }

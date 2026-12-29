@@ -202,7 +202,7 @@ func TestPg_PushConflictTombstonePull(t *testing.T) {
 	if _, err := s.Push(ctx, u, []PushRecord{del}); err != nil {
 		t.Fatal(err)
 	}
-	all, latest, err := s.Pull(ctx, u, 0, 100)
+	all, latest, err := s.Pull(ctx, u, 0, 100, MaxPullBytes)
 	if err != nil || latest != 5 || len(all) != 3 {
 		t.Fatalf("pull %d records latest %d: %v", len(all), latest, err)
 	}
@@ -215,7 +215,7 @@ func TestPg_PushConflictTombstonePull(t *testing.T) {
 	if !last.Deleted || last.Blob != nil || !bytes.Equal(last.Key, key(2)) {
 		t.Errorf("tombstone %+v", last)
 	}
-	page, _, _ := s.Pull(ctx, u, 3, 1)
+	page, _, _ := s.Pull(ctx, u, 3, 1, MaxPullBytes)
 	if len(page) != 1 || page[0].Seq != 4 {
 		t.Errorf("limit/since page %+v", page)
 	}
@@ -228,7 +228,7 @@ func TestPg_UsersAreIsolated(t *testing.T) {
 	if _, err := s.Push(ctx, a, []PushRecord{rec(1, 0, "alice")}); err != nil {
 		t.Fatal(err)
 	}
-	recs, latest, _ := s.Pull(ctx, b, 0, 100)
+	recs, latest, _ := s.Pull(ctx, b, 0, 100, MaxPullBytes)
 	if len(recs) != 0 || latest != 0 {
 		t.Fatalf("bob sees %+v (latest %d)", recs, latest)
 	}
@@ -259,7 +259,7 @@ func TestPg_ConcurrentPushes_SeqIsOrderedAndPullsMissNothing(t *testing.T) {
 		defer close(pullerDone)
 		drain := func() {
 			for {
-				recs, _, err := s.Pull(ctx, u, cursor, 7)
+				recs, _, err := s.Pull(ctx, u, cursor, 7, MaxPullBytes)
 				if err != nil {
 					pullErr = err
 					return
@@ -310,7 +310,7 @@ func TestPg_ConcurrentPushes_SeqIsOrderedAndPullsMissNothing(t *testing.T) {
 	}
 
 	total := devices * batches * perBatch
-	all, latest, err := s.Pull(ctx, u, 0, total+10)
+	all, latest, err := s.Pull(ctx, u, 0, total+10, MaxPullBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,5 +324,22 @@ func TestPg_ConcurrentPushes_SeqIsOrderedAndPullsMissNothing(t *testing.T) {
 	}
 	if len(seen) != total {
 		t.Errorf("the follower missed records: saw %d of %d", len(seen), total)
+	}
+}
+
+func TestPg_PullByteBudget_AlwaysAtLeastOneRecord(t *testing.T) {
+	s, pool := pgStoreForTest(t)
+	ctx := context.Background()
+	u := addUser(t, pool, "solo")
+	if _, err := s.Push(ctx, u, []PushRecord{rec(1, 0, "aaaa"), rec(2, 0, "bbbb"), rec(3, 0, "cccc")}); err != nil {
+		t.Fatal(err)
+	}
+	page, _, err := s.Pull(ctx, u, 0, 100, 9)
+	if err != nil || len(page) != 2 {
+		t.Fatalf("budget 9 bytes over 4-byte blobs: want 2 records, got %d (%v)", len(page), err)
+	}
+	one, _, _ := s.Pull(ctx, u, 0, 100, 1)
+	if len(one) != 1 || one[0].Seq != 1 {
+		t.Errorf("a record larger than the budget must still come back alone: %+v", one)
 	}
 }

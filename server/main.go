@@ -77,6 +77,10 @@ func main() {
 	// Signed-in routes: per user, not per IP. A company network puts every
 	// user behind one IP, and the web client pulls many pages at sign-in.
 	userLimiter := middleware.NewRateLimiter(rate.Limit(5), 60)
+	// Signed-in routes also get a loose per-IP flood guard ahead of the token
+	// check, so requests with bad tokens can't skip limiting altogether.
+	// Generous enough for a whole office of Keel users behind one IP.
+	floodLimiter := middleware.NewRateLimiter(rate.Limit(20), 200)
 
 	router := gin.New()
 	router.Use(gin.Logger())
@@ -84,6 +88,8 @@ func main() {
 	// CORS before any limiter, so browser preflights are never throttled.
 	// Origins come from KEEL_CORS_ORIGINS; empty allows no browser origin.
 	router.Use(middleware.NewCORSFromEnv().Middleware())
+	// Nothing the API returns may sit in a browser's HTTP cache.
+	router.Use(middleware.NoStore())
 
 	// Health check — no rate limiter on this route, so uptime monitors
 	// can poll it as often as they like without being throttled.
@@ -141,7 +147,7 @@ func main() {
 
 	// Protected routes
 	protected := router.Group("")
-	protected.Use(auth.JWTMiddleware(), userLimiter.UserMiddleware())
+	protected.Use(floodLimiter.Middleware(), auth.JWTMiddleware(), userLimiter.UserMiddleware())
 	{
 		// Sync routes
 		projects := protected.Group("/projects")

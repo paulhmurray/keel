@@ -125,7 +125,7 @@ func (f *fakeStore) Push(_ context.Context, id string, recs []PushRecord) (PushR
 	return res, nil
 }
 
-func (f *fakeStore) Pull(_ context.Context, id string, since int64, limit int) ([]Record, int64, error) {
+func (f *fakeStore) Pull(_ context.Context, id string, since int64, limit int, maxBytes int) ([]Record, int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	u, err := f.user(id)
@@ -141,6 +141,14 @@ func (f *fakeStore) Pull(_ context.Context, id string, since int64, limit int) (
 	sort.Slice(out, func(i, j int) bool { return out[i].Seq < out[j].Seq })
 	if len(out) > limit {
 		out = out[:limit]
+	}
+	size := 0
+	for i, r := range out {
+		if i > 0 && size+len(r.Blob) > maxBytes {
+			out = out[:i]
+			break
+		}
+		size += len(r.Blob)
 	}
 	return out, u.seq, nil
 }
@@ -513,5 +521,28 @@ func TestMigrate_NeedsKeysThenSwitchesVersion(t *testing.T) {
 	st := decode[State](t, do(r, "GET", "/v2/state", nil))
 	if st.SyncVersion != 2 || !st.HasKeys || st.LatestSeq != 1 {
 		t.Errorf("unexpected state %+v", st)
+	}
+}
+
+func TestPull_PageStopsAtTheByteBudget(t *testing.T) {
+	s := newFake()
+	s.add(alice, "solo")
+	r := router(s, alice)
+	big := bytes.Repeat([]byte{9}, MaxRecordBytes-1024)
+	var batch []PushRecord
+	for i := byte(1); i <= 10; i++ {
+		batch = append(batch, PushRecord{Key: key(i), HLC: "h", Blob: big})
+	}
+	if w := do(r, "POST", "/v2/records", map[string]any{"records": batch}); w.Code != http.StatusOK {
+		t.Fatalf("push: %d", w.Code)
+	}
+	p := decode[pullBody](t, do(r, "GET", "/v2/records?since=0&limit=1000", nil))
+	if len(p.Records) != 8 || !p.HasMore || p.Next != 8 {
+		t.Fatalf("want 8 records (8 MiB budget) and has_more, got %d records, next %d, more %v",
+			len(p.Records), p.Next, p.HasMore)
+	}
+	rest := decode[pullBody](t, do(r, "GET", "/v2/records?since=8", nil))
+	if len(rest.Records) != 2 || rest.HasMore {
+		t.Errorf("the next page should finish the stream: %d records, more %v", len(rest.Records), rest.HasMore)
 	}
 }

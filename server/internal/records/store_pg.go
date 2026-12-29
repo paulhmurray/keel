@@ -140,7 +140,7 @@ func (s *pgStore) Push(ctx context.Context, userID string, recs []PushRecord) (P
 	return res, nil
 }
 
-func (s *pgStore) Pull(ctx context.Context, userID string, since int64, limit int) ([]Record, int64, error) {
+func (s *pgStore) Pull(ctx context.Context, userID string, since int64, limit int, maxBytes int) ([]Record, int64, error) {
 	out := []Record{}
 	var latest int64
 	if err := s.pool.QueryRow(ctx,
@@ -156,11 +156,16 @@ func (s *pgStore) Pull(ctx context.Context, userID string, since int64, limit in
 		return out, 0, err
 	}
 	defer rows.Close()
+	size := 0
 	for rows.Next() {
 		var r Record
 		if err := rows.Scan(&r.Key, &r.Version, &r.Seq, &r.HLC, &r.Deleted, &r.Blob); err != nil {
 			return out, 0, err
 		}
+		if len(out) > 0 && size+len(r.Blob) > maxBytes {
+			break
+		}
+		size += len(r.Blob)
 		out = append(out, r)
 	}
 	return out, latest, rows.Err()
