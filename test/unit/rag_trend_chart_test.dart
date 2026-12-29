@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keel/core/database/database.dart';
 import 'package:keel/features/status/rag_trend_chart.dart';
@@ -7,23 +8,23 @@ import 'package:keel/features/status/rag_trend_chart.dart';
 // ---------------------------------------------------------------------------
 
 StatusSnapshot _snap(String id, DateTime week, String rag) => StatusSnapshot(
-      id: id,
-      projectId: 'p1',
-      weekEnding: week,
-      programmeRag: rag,
-      workstreamRag: '{}',
-      overdueActionsCount: 0,
-      openActionsCount: 0,
-      pendingDecisionsCount: 0,
-      openRisksCount: 0,
-      createdAt: week,
-      narrative: null,
-      workstreamHealthJson: null,
-      topRisksJson: null,
-      upcomingMilestonesJson: null,
-      pendingDecisionsJson: null,
-      playbookStageJson: null,
-    );
+  id: id,
+  projectId: 'p1',
+  weekEnding: week,
+  programmeRag: rag,
+  workstreamRag: '{}',
+  overdueActionsCount: 0,
+  openActionsCount: 0,
+  pendingDecisionsCount: 0,
+  openRisksCount: 0,
+  createdAt: week,
+  narrative: null,
+  workstreamHealthJson: null,
+  topRisksJson: null,
+  upcomingMilestonesJson: null,
+  pendingDecisionsJson: null,
+  playbookStageJson: null,
+);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -52,6 +53,20 @@ void main() {
       expect(s.redWeeks, 1);
       expect(s.otherWeeks, 0);
       expect(s.totalWeeks, 5);
+    });
+
+    test('complete weeks get their own count, not otherWeeks', () {
+      final snaps = [
+        _snap('s3', DateTime(2026, 5, 4), 'complete'),
+        _snap('s2', DateTime(2026, 4, 27), 'complete'),
+        _snap('s1', DateTime(2026, 4, 20), 'green'),
+      ];
+      final s = summariseTrend(snaps);
+      expect(s.completeWeeks, 2);
+      expect(s.otherWeeks, 0);
+      expect(s.totalWeeks, 3);
+      expect(s.currentRag, 'complete');
+      expect(s.currentStreak, 2);
     });
 
     test('not_started and unknown values land in otherWeeks', () {
@@ -103,6 +118,41 @@ void main() {
         _snap('s1', DateTime(2026, 4, 20), 'green'),
       ];
       expect(summariseTrend(snaps).currentStreak, 3);
+    });
+  });
+
+  group('RagTrendChart summary pills', () {
+    Future<void> pump(WidgetTester tester, List<StatusSnapshot> snaps) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 900,
+                child: RagTrendChart(snapshotsMostRecentFirst: snaps),
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('shows a complete pill once a programme has been complete', (
+      tester,
+    ) async {
+      await pump(tester, [
+        _snap('s2', DateTime(2026, 5, 4), 'complete'),
+        _snap('s1', DateTime(2026, 4, 27), 'green'),
+      ]);
+      expect(find.text('complete'), findsOneWidget);
+    });
+
+    testWidgets('no complete pill for a programme that never was', (
+      tester,
+    ) async {
+      await pump(tester, [
+        _snap('s2', DateTime(2026, 5, 4), 'amber'),
+        _snap('s1', DateTime(2026, 4, 27), 'green'),
+      ]);
+      expect(find.text('complete'), findsNothing);
+      expect(find.text('green'), findsOneWidget);
     });
   });
 }

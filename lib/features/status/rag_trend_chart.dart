@@ -11,6 +11,8 @@ class RagTrendStats {
   final int greenWeeks;
   final int amberWeeks;
   final int redWeeks;
+  // Weeks the whole programme read Complete (every work package done).
+  final int completeWeeks;
   final int otherWeeks;
   // Most recent RAG value, or null if no snapshots.
   final String? currentRag;
@@ -21,12 +23,14 @@ class RagTrendStats {
     required this.greenWeeks,
     required this.amberWeeks,
     required this.redWeeks,
+    this.completeWeeks = 0,
     required this.otherWeeks,
     required this.currentRag,
     required this.currentStreak,
   });
 
-  int get totalWeeks => greenWeeks + amberWeeks + redWeeks + otherWeeks;
+  int get totalWeeks =>
+      greenWeeks + amberWeeks + redWeeks + completeWeeks + otherWeeks;
 }
 
 /// Computes [RagTrendStats] from a list of snapshots ordered most-recent-first.
@@ -43,7 +47,7 @@ RagTrendStats summariseTrend(List<StatusSnapshot> mostRecentFirst) {
     );
   }
 
-  var green = 0, amber = 0, red = 0, other = 0;
+  var green = 0, amber = 0, red = 0, complete = 0, other = 0;
   for (final s in mostRecentFirst) {
     switch (s.programmeRag) {
       case 'green':
@@ -52,6 +56,8 @@ RagTrendStats summariseTrend(List<StatusSnapshot> mostRecentFirst) {
         amber++;
       case 'red':
         red++;
+      case 'complete':
+        complete++;
       default:
         other++;
     }
@@ -68,6 +74,7 @@ RagTrendStats summariseTrend(List<StatusSnapshot> mostRecentFirst) {
     greenWeeks: green,
     amberWeeks: amber,
     redWeeks: red,
+    completeWeeks: complete,
     otherWeeks: other,
     currentRag: current,
     currentStreak: streak,
@@ -100,6 +107,10 @@ class RagTrendChart extends StatelessWidget {
             _StatPill('${stats.amberWeeks}w', 'amber', KColors.amber),
             const SizedBox(width: 6),
             _StatPill('${stats.redWeeks}w', 'red', KColors.red),
+            if (stats.completeWeeks > 0) ...[
+              const SizedBox(width: 6),
+              _StatPill('${stats.completeWeeks}w', 'complete', KColors.blue),
+            ],
             const SizedBox(width: 16),
             if (stats.currentRag != null)
               Flexible(

@@ -1,3 +1,9 @@
+// Argon2id is deliberately slow (64 MiB, 3 passes). Under a loaded machine
+// or the debug web build (`flutter test --platform chrome`, ~30 s per key)
+// it can exceed the default 30 s timeout, so this file allows longer.
+@Timeout(Duration(minutes: 4))
+library;
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
