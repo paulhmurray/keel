@@ -153,6 +153,28 @@ cd server
 fly deploy
 ```
 
+**Browser access (Keel web).** The web app is served from a different
+origin, so the server only answers browsers on the allow-list in
+`KEEL_CORS_ORIGINS` (comma-separated; empty allows none, and desktop clients
+are unaffected either way). Exact origins, `http://localhost:*` for
+development, and one-label wildcards such as `https://*.keel-web.pages.dev`
+are accepted:
+
+```bash
+fly secrets set KEEL_CORS_ORIGINS="https://app.example.com,http://localhost:*"
+```
+
+**Sync v2** (`/v2/state`, `/v2/keys`, `/v2/records`, `/v2/migrate`) is the
+per-user encrypted record stream shared by desktop and web. Once an account
+calls `/v2/migrate`, the v1 project-blob endpoints answer `409
+sync_upgraded` for it. Postgres integration tests for the record store run
+when a disposable database is given:
+
+```bash
+KEEL_TEST_DATABASE_URL=postgres://user:pass@localhost:5439/keel_test?sslmode=disable \
+  go test ./internal/records/
+```
+
 ---
 
 ## License

@@ -19,6 +19,7 @@ import (
 	"github.com/keel/server/internal/inbox"
 	"github.com/keel/server/internal/links"
 	"github.com/keel/server/internal/middleware"
+	"github.com/keel/server/internal/records"
 	"github.com/keel/server/internal/sync"
 	"github.com/keel/server/internal/version"
 )
@@ -70,15 +71,22 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	// 30 requests per minute per IP, burst of 10
-	rateLimiter := middleware.NewRateLimiter(rate.Every(2*time.Second), 10)
+	// Unauthenticated routes (sign-in, register, version, webhook):
+	// 30 requests per minute per IP, burst of 10 — slows password guessing.
+	ipLimiter := middleware.NewRateLimiter(rate.Every(2*time.Second), 10)
+	// Signed-in routes: per user, not per IP. A company network puts every
+	// user behind one IP, and the web client pulls many pages at sign-in.
+	userLimiter := middleware.NewRateLimiter(rate.Limit(5), 60)
 
 	router := gin.New()
 	router.Use(gin.Logger())
 	router.Use(gin.Recovery())
+	// CORS before any limiter, so browser preflights are never throttled.
+	// Origins come from KEEL_CORS_ORIGINS; empty allows no browser origin.
+	router.Use(middleware.NewCORSFromEnv().Middleware())
 
-	// Health check — registered BEFORE the rate limiter so uptime
-	// monitors can poll it as often as they like without being throttled.
+	// Health check — no rate limiter on this route, so uptime monitors
+	// can poll it as often as they like without being throttled.
 	// Pings the database so the endpoint reflects real health (process up
 	// AND database reachable), not just "the binary is running" — that's
 	// what makes it useful for catching outages early.
@@ -95,15 +103,12 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
-	// Rate limiter applies to every route registered below this point.
-	router.Use(rateLimiter.Middleware())
-
 	// Version endpoint — no auth required.
 	// Source of truth is GitHub Releases (paulhmurray/keel). Cached 10 min.
 	// Falls back to KEEL_LATEST_VERSION / KEEL_RELEASE_NOTES env vars if
 	// GitHub is unreachable on a cold start.
 	versionService := version.NewService()
-	router.GET("/version/latest", func(c *gin.Context) {
+	router.GET("/version/latest", ipLimiter.Middleware(), func(c *gin.Context) {
 		info := versionService.Latest(c.Request.Context())
 		c.JSON(http.StatusOK, gin.H{
 			"version":         info.Version,
@@ -120,9 +125,11 @@ func main() {
 	billingHandler := billing.NewHandler(db)
 	inboxHandler := inbox.NewHandler(db)
 	linksHandler := links.NewHandler(db)
+	recordsHandler := records.NewHandler(records.NewPgStore(db))
 
 	// Auth routes (no JWT required)
 	authGroup := router.Group("/auth")
+	authGroup.Use(ipLimiter.Middleware())
 	{
 		authGroup.POST("/register", authHandler.Register)
 		authGroup.POST("/login", authHandler.Login)
@@ -130,11 +137,11 @@ func main() {
 	}
 
 	// Billing webhook — no auth, Stripe validates signature internally
-	router.POST("/billing/webhook", billingHandler.Webhook)
+	router.POST("/billing/webhook", ipLimiter.Middleware(), billingHandler.Webhook)
 
 	// Protected routes
 	protected := router.Group("")
-	protected.Use(auth.JWTMiddleware())
+	protected.Use(auth.JWTMiddleware(), userLimiter.UserMiddleware())
 	{
 		// Sync routes
 		projects := protected.Group("/projects")
@@ -170,6 +177,18 @@ func main() {
 			linksGroup.PUT("/:code/items", linksHandler.PushCascadeItem)
 			linksGroup.GET("/:code/items", linksHandler.PullCascadeItems)
 			linksGroup.DELETE("/:code/items/:kind/:id", linksHandler.DeleteCascadeItem)
+		}
+
+		// Sync v2: the per-user encrypted record stream shared by desktop
+		// and web (spec/web-parity-v1-spec.md §4–§7).
+		v2 := protected.Group("/v2")
+		{
+			v2.GET("/state", recordsHandler.GetState)
+			v2.GET("/keys", recordsHandler.GetKeys)
+			v2.PUT("/keys", recordsHandler.PutKeys)
+			v2.POST("/records", recordsHandler.PushRecords)
+			v2.GET("/records", recordsHandler.PullRecords)
+			v2.POST("/migrate", recordsHandler.Migrate)
 		}
 	}
 

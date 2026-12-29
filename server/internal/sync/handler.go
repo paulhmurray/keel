@@ -165,14 +165,25 @@ func (h *Handler) DeleteProject(c *gin.Context) {
 }
 
 // requireSoloPlan checks the user's plan and aborts with 403 if not solo.
+// It also refuses accounts that have moved to sync v2 (the record
+// stream): an older desktop pushing or pulling a project blob there would
+// overwrite live data, so it is told to update instead.
 func (h *Handler) requireSoloPlan(c *gin.Context) bool {
 	userID := c.GetString("userID")
 	var plan string
+	var syncVersion int
 	err := h.db.QueryRow(c.Request.Context(),
-		`SELECT plan FROM users WHERE id = $1`, userID,
-	).Scan(&plan)
+		`SELECT plan, sync_version FROM users WHERE id = $1`, userID,
+	).Scan(&plan, &syncVersion)
 	if err != nil || plan != "solo" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "sync requires a Solo plan"})
+		return false
+	}
+	if syncVersion >= 2 {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": "This account now uses live sync. Update Keel to keep syncing.",
+			"code":  "sync_upgraded",
+		})
 		return false
 	}
 	return true

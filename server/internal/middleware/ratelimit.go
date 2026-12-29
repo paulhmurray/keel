@@ -60,11 +60,27 @@ func (rl *RateLimiter) cleanupLoop() {
 	}
 }
 
-// Middleware returns a Gin handler that enforces the rate limit.
+// Middleware returns a Gin handler that enforces the rate limit per IP.
 func (rl *RateLimiter) Middleware() gin.HandlerFunc {
+	return rl.middleware(func(c *gin.Context) string { return c.ClientIP() })
+}
+
+// UserMiddleware enforces the limit per signed-in user (the "userID" the
+// JWT middleware sets), falling back to the IP. Use it on authenticated
+// routes: a company network puts every user behind one IP, and the web
+// client pulls many pages at sign-in.
+func (rl *RateLimiter) UserMiddleware() gin.HandlerFunc {
+	return rl.middleware(func(c *gin.Context) string {
+		if id := c.GetString("userID"); id != "" {
+			return "user:" + id
+		}
+		return c.ClientIP()
+	})
+}
+
+func (rl *RateLimiter) middleware(key func(*gin.Context) string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		ip := c.ClientIP()
-		if !rl.getVisitor(ip).Allow() {
+		if !rl.getVisitor(key(c)).Allow() {
 			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
 				"error": "rate limit exceeded",
 			})

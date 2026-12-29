@@ -462,3 +462,65 @@ func TestPullSync_Success(t *testing.T) {
 		t.Error("expected encrypted_data in response")
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Accounts moved to sync v2
+// ---------------------------------------------------------------------------
+
+func upgradedDB() *mockDB {
+	return &mockDB{
+		queryRowFn: func(_ context.Context, _ string, _ ...any) pgx.Row {
+			return &mockRow{values: []any{"solo", 2}}
+		},
+	}
+}
+
+func TestPushSync_AccountOnV2_Returns409(t *testing.T) {
+	payload := base64.StdEncoding.EncodeToString([]byte("stale-blob"))
+	req := httptest.NewRequest(http.MethodPost, "/projects/"+testProjectID+"/sync",
+		bytes.NewBufferString(payload))
+	w := httptest.NewRecorder()
+	newRouter(&Handler{db: upgradedDB()}).ServeHTTP(w, req)
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d: %s", w.Code, w.Body.String())
+	}
+	var body map[string]any
+	json.Unmarshal(w.Body.Bytes(), &body)
+	if body["code"] != "sync_upgraded" {
+		t.Errorf("expected code sync_upgraded, got %v", body["code"])
+	}
+}
+
+func TestPullSync_AccountOnV2_Returns409(t *testing.T) {
+	w := doRequest(newRouter(&Handler{db: upgradedDB()}), http.MethodGet,
+		"/projects/"+testProjectID+"/sync", nil)
+	if w.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d: %s", w.Code, w.Body.String())
+	}
+}
+
+func TestPushSync_AccountOnV1_StillAllowed(t *testing.T) {
+	now := time.Now().UTC()
+	calls := 0
+	db := &mockDB{
+		queryRowFn: func(_ context.Context, _ string, _ ...any) pgx.Row {
+			calls++
+			switch calls {
+			case 1:
+				return &mockRow{values: []any{"solo", 1}}
+			case 2:
+				return &mockRow{values: []any{true}}
+			default:
+				return &mockRow{values: []any{now}}
+			}
+		},
+	}
+	payload := base64.StdEncoding.EncodeToString([]byte("blob"))
+	req := httptest.NewRequest(http.MethodPost, "/projects/"+testProjectID+"/sync",
+		bytes.NewBufferString(payload))
+	w := httptest.NewRecorder()
+	newRouter(&Handler{db: db}).ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Errorf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+}

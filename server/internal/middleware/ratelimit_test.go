@@ -125,3 +125,57 @@ func TestGetVisitor_ReturnsDifferentLimitersForDifferentIPs(t *testing.T) {
 		t.Error("expected different limiter instances for different IPs")
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Per-user limiting
+// ---------------------------------------------------------------------------
+
+func userRouter(rl *RateLimiter) *gin.Engine {
+	r := gin.New()
+	r.Use(func(c *gin.Context) {
+		if u := c.GetHeader("X-Test-User"); u != "" {
+			c.Set("userID", u)
+		}
+		c.Next()
+	})
+	r.Use(rl.UserMiddleware())
+	r.GET("/", func(c *gin.Context) { c.Status(http.StatusOK) })
+	return r
+}
+
+func userRequest(r *gin.Engine, ip, user string) int {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.RemoteAddr = ip + ":1234"
+	if user != "" {
+		req.Header.Set("X-Test-User", user)
+	}
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	return w.Code
+}
+
+// Two people behind one office IP each get their own allowance.
+func TestUserRateLimiter_UsersBehindOneIPAreSeparate(t *testing.T) {
+	r := userRouter(NewRateLimiter(rate.Limit(0.001), 2))
+	for i := 0; i < 2; i++ {
+		if code := userRequest(r, "10.0.0.1", "alice"); code != http.StatusOK {
+			t.Fatalf("alice request %d: %d", i, code)
+		}
+	}
+	if code := userRequest(r, "10.0.0.1", "alice"); code != http.StatusTooManyRequests {
+		t.Errorf("alice over the limit: expected 429, got %d", code)
+	}
+	if code := userRequest(r, "10.0.0.1", "bob"); code != http.StatusOK {
+		t.Errorf("bob on the same IP must not share alice's limit: %d", code)
+	}
+}
+
+func TestUserRateLimiter_FallsBackToIP(t *testing.T) {
+	r := userRouter(NewRateLimiter(rate.Limit(0.001), 1))
+	if code := userRequest(r, "10.0.0.2", ""); code != http.StatusOK {
+		t.Fatalf("first: %d", code)
+	}
+	if code := userRequest(r, "10.0.0.2", ""); code != http.StatusTooManyRequests {
+		t.Errorf("anonymous requests limit per IP: expected 429, got %d", code)
+	}
+}
