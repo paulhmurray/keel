@@ -4202,9 +4202,13 @@ class _ParentActivityDropdown extends StatelessWidget {
 // ─── Activity Form Dialog ─────────────────────────────────────────────────────
 /// Opens Plan's own activity form for one plan item (activity, task,
 /// milestone, gate, deadline or dependency marker) from outside Plan —
-/// Helm's rail and blocks use it to edit in place. Same form, same save
-/// and the same cascade re-push as editing in Plan. A cascaded copy opens
-/// its original when that lives on this machine (copies are read-only).
+/// Helm's rail and blocks use it to edit in place. Same form, same save,
+/// the same click-through to a predecessor or gated row, and the same
+/// cascade re-push as editing in Plan.
+///
+/// A cascaded copy opens its original when that lives on this machine.
+/// Plan never edits a copy (the next cascade would overwrite it), so when
+/// the original is elsewhere this says where to edit it instead.
 /// Returns false when the item no longer exists.
 Future<bool> showPlanActivityEditor(
   BuildContext context,
@@ -4213,17 +4217,26 @@ Future<bool> showPlanActivityEditor(
 ) async {
   final dao = db.programmeGanttDao;
   var act = await dao.getActivityById(activityId);
-  if (act != null && act.sourceProjectId != null) {
+  if (act == null) return false;
+  if (act.sourceProjectId != null) {
     final original = await dao.getActivityById(
       activityId.substring(activityId.lastIndexOf(':') + 1),
     );
-    if (original != null) act = original;
+    if (original == null) {
+      final source = await db.projectDao.getProjectById(act.sourceProjectId!);
+      if (context.mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+          content: Text(
+            '"${act.name}" comes from '
+            '${source?.name ?? 'a linked project'} — edit it there.',
+          ),
+        ));
+      }
+      return true;
+    }
+    act = original;
   }
-  if (act == null) return false;
-  final wp = (await dao.getWorkPackages(act.projectId))
-      .where((w) => w.id == act!.workPackageId)
-      .firstOrNull;
-  if (wp == null) return false;
+
   final header = await dao.getHeader(act.projectId);
   var months = <String>[];
   if (header?.monthLabels != null) {
@@ -4233,28 +4246,46 @@ Future<bool> showPlanActivityEditor(
   }
   if (months.isEmpty) months = List.generate(12, (i) => 'M$i');
   if (!context.mounted) return true;
-  // Pushing through the cascade needs the sync provider, read before the
-  // dialog's await so the context use stays synchronous.
+  // Pushing through the cascade needs the sync provider: read it now,
+  // while the context use is still synchronous.
   final cascade = buildCascadeService(context);
-  await showDialog<String>(
-    context: context,
-    builder: (_) => _ActivityFormDialog(
-      db: db,
-      projectId: act!.projectId,
-      wp: wp,
-      activity: act,
-      months: months,
-      month0Date: header?.month0Date,
-      sortOrder: act.sortOrder,
-    ),
-  );
-  if (wp.sourceProjectId == null) {
-    try {
-      await cascade.pushWorkPackage(wp);
-      await cascade.pushPlanDetailForWp(act.projectId, wp.id);
-    } catch (_) {
-      // Best-effort, as in Plan: the next reconcile catches up.
+
+  // The dialog pops with an activity id when the user clicks through to a
+  // predecessor or a gated row; that one opens next, as in Plan.
+  TimelineActivity? current = act;
+  while (current != null && context.mounted) {
+    final open = current;
+    final wps = await dao.getWorkPackages(open.projectId);
+    final wp = wps.where((w) => w.id == open.workPackageId).firstOrNull;
+    if (wp == null || !context.mounted) break;
+    final next = await showDialog<String>(
+      context: context,
+      builder: (_) => _ActivityFormDialog(
+        db: db,
+        projectId: open.projectId,
+        wp: wp,
+        activity: open,
+        months: months,
+        month0Date: header?.month0Date,
+        sortOrder: open.sortOrder,
+      ),
+    );
+    if (wp.sourceProjectId == null) {
+      // Re-read: the save may have changed the WP's roll-up span.
+      final fresh = (await dao.getWorkPackages(open.projectId))
+          .where((w) => w.id == wp.id)
+          .firstOrNull;
+      try {
+        if (fresh != null) await cascade.pushWorkPackage(fresh);
+        await cascade.pushPlanDetailForWp(open.projectId, wp.id);
+      } catch (_) {
+        // Best-effort, as in Plan: the next reconcile catches up.
+      }
     }
+    if (next == null) break;
+    final target = await dao.getActivityById(next);
+    // Never step onto a cascaded copy: Plan doesn't open those either.
+    current = target?.sourceProjectId == null ? target : null;
   }
   return true;
 }

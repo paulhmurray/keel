@@ -211,6 +211,7 @@ class DayPlanDao extends DatabaseAccessor<AppDatabase> with _$DayPlanDaoMixin {
             projectId: Value(b.projectId),
             linkedActionId: Value(b.linkedActionId),
             objectiveId: Value(b.objectiveId),
+            sourceRef: Value(b.sourceRef),
             done: Value(b.done),
           ),
         );

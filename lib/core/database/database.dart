@@ -2577,12 +2577,14 @@ class AppDatabase extends _$AppDatabase {
           .write(const DayPlanBlocksCompanion(
         projectId: Value(null),
         linkedActionId: Value(null),
+        sourceRef: Value(null),
       ));
       await (update(weekPlanObjectives)
             ..where((t) => t.projectId.equals(projectId)))
           .write(const WeekPlanObjectivesCompanion(
         projectId: Value(null),
         linkedActionId: Value(null),
+        sourceRef: Value(null),
       ));
       await (update(quarterGoals)
             ..where((t) => t.projectId.equals(projectId)))
