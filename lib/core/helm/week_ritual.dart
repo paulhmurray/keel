@@ -128,6 +128,9 @@ class PrefillBlock {
   final String? objectiveId;
   final String? projectId;
   final String? linkedActionId;
+
+  /// The item the rock came from, carried onto its blocks.
+  final String? sourceRef;
   const PrefillBlock({
     required this.startMinute,
     required this.endMinute,
@@ -135,6 +138,7 @@ class PrefillBlock {
     this.objectiveId,
     this.projectId,
     this.linkedActionId,
+    this.sourceRef,
   });
 }
 
@@ -189,6 +193,7 @@ List<PrefillBlock> prefillBlocks({
       objectiveId: r.o.id,
       projectId: r.o.projectId,
       linkedActionId: r.o.linkedActionId,
+      sourceRef: r.o.sourceRef,
     ));
     busy.add((startMinute: start, endMinute: end));
     busy.sort((a, b) => a.startMinute.compareTo(b.startMinute));

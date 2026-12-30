@@ -61,6 +61,30 @@ void main() {
     expect(importedLast.reviewNote, 'Too many meetings on Tuesday.');
   });
 
+  test('the item a rock or block came from survives sync (v71)', () async {
+    final week = await db.weekPlanDao.getOrCreatePlanForWeek('2026-10-05');
+    await db.weekPlanDao.insertObjective(
+        planId: week.id, label: '[AWS] Business case', sourceRef: 'activity:m1');
+    final day = await db.dayPlanDao.getOrCreatePlanForDate('2026-10-05');
+    await db.dayPlanDao.insertBlock(
+      planId: day.id,
+      revision: 0,
+      startMinute: 540,
+      endMinute: 570,
+      label: 'Risk: vendor slip',
+      sourceRef: 'risk:r1',
+    );
+
+    final blob = await JsonExporter.exportProjectToString(projectId: 'p1', db: db);
+    await JsonImporter.importFromString(blob, other);
+
+    final w = (await other.weekPlanDao.getPlanForWeek('2026-10-05'))!;
+    final o = (await other.weekPlanDao.getObjectivesForPlan(w.id)).single;
+    expect(o.sourceRef, 'activity:m1');
+    final blocks = await other.dayPlanDao.getAllBlocks();
+    expect(blocks.single.sourceRef, 'risk:r1');
+  });
+
   test('a pre-v67 blob imports with the new fields at their defaults',
       () async {
     final week = await db.weekPlanDao.getOrCreatePlanForWeek('2026-10-05');

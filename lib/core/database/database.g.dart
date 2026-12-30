@@ -44411,6 +44411,17 @@ class $DayPlanBlocksTable extends DayPlanBlocks
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _doneMeta = const VerificationMeta('done');
   @override
   late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
@@ -44460,6 +44471,7 @@ class $DayPlanBlocksTable extends DayPlanBlocks
     projectId,
     linkedActionId,
     objectiveId,
+    sourceRef,
     done,
     createdAt,
     updatedAt,
@@ -44552,6 +44564,12 @@ class $DayPlanBlocksTable extends DayPlanBlocks
         ),
       );
     }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    }
     if (data.containsKey('done')) {
       context.handle(
         _doneMeta,
@@ -44619,6 +44637,10 @@ class $DayPlanBlocksTable extends DayPlanBlocks
         DriftSqlType.string,
         data['${effectivePrefix}objective_id'],
       ),
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      ),
       done: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}done'],
@@ -44651,6 +44673,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
   final String? projectId;
   final String? linkedActionId;
   final String? objectiveId;
+  final String? sourceRef;
   final bool done;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -44665,6 +44688,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
     this.projectId,
     this.linkedActionId,
     this.objectiveId,
+    this.sourceRef,
     required this.done,
     required this.createdAt,
     required this.updatedAt,
@@ -44687,6 +44711,9 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
     }
     if (!nullToAbsent || objectiveId != null) {
       map['objective_id'] = Variable<String>(objectiveId);
+    }
+    if (!nullToAbsent || sourceRef != null) {
+      map['source_ref'] = Variable<String>(sourceRef);
     }
     map['done'] = Variable<bool>(done);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -44712,6 +44739,9 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
       objectiveId: objectiveId == null && nullToAbsent
           ? const Value.absent()
           : Value(objectiveId),
+      sourceRef: sourceRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRef),
       done: Value(done),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -44734,6 +44764,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
       projectId: serializer.fromJson<String?>(json['projectId']),
       linkedActionId: serializer.fromJson<String?>(json['linkedActionId']),
       objectiveId: serializer.fromJson<String?>(json['objectiveId']),
+      sourceRef: serializer.fromJson<String?>(json['sourceRef']),
       done: serializer.fromJson<bool>(json['done']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -44753,6 +44784,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
       'projectId': serializer.toJson<String?>(projectId),
       'linkedActionId': serializer.toJson<String?>(linkedActionId),
       'objectiveId': serializer.toJson<String?>(objectiveId),
+      'sourceRef': serializer.toJson<String?>(sourceRef),
       'done': serializer.toJson<bool>(done),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -44770,6 +44802,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
     Value<String?> projectId = const Value.absent(),
     Value<String?> linkedActionId = const Value.absent(),
     Value<String?> objectiveId = const Value.absent(),
+    Value<String?> sourceRef = const Value.absent(),
     bool? done,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -44786,6 +44819,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
         ? linkedActionId.value
         : this.linkedActionId,
     objectiveId: objectiveId.present ? objectiveId.value : this.objectiveId,
+    sourceRef: sourceRef.present ? sourceRef.value : this.sourceRef,
     done: done ?? this.done,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -44808,6 +44842,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
       objectiveId: data.objectiveId.present
           ? data.objectiveId.value
           : this.objectiveId,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
       done: data.done.present ? data.done.value : this.done,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -44827,6 +44862,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
           ..write('projectId: $projectId, ')
           ..write('linkedActionId: $linkedActionId, ')
           ..write('objectiveId: $objectiveId, ')
+          ..write('sourceRef: $sourceRef, ')
           ..write('done: $done, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -44846,6 +44882,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
     projectId,
     linkedActionId,
     objectiveId,
+    sourceRef,
     done,
     createdAt,
     updatedAt,
@@ -44864,6 +44901,7 @@ class DayPlanBlock extends DataClass implements Insertable<DayPlanBlock> {
           other.projectId == this.projectId &&
           other.linkedActionId == this.linkedActionId &&
           other.objectiveId == this.objectiveId &&
+          other.sourceRef == this.sourceRef &&
           other.done == this.done &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -44880,6 +44918,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
   final Value<String?> projectId;
   final Value<String?> linkedActionId;
   final Value<String?> objectiveId;
+  final Value<String?> sourceRef;
   final Value<bool> done;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -44895,6 +44934,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
     this.projectId = const Value.absent(),
     this.linkedActionId = const Value.absent(),
     this.objectiveId = const Value.absent(),
+    this.sourceRef = const Value.absent(),
     this.done = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -44911,6 +44951,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
     this.projectId = const Value.absent(),
     this.linkedActionId = const Value.absent(),
     this.objectiveId = const Value.absent(),
+    this.sourceRef = const Value.absent(),
     this.done = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -44931,6 +44972,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
     Expression<String>? projectId,
     Expression<String>? linkedActionId,
     Expression<String>? objectiveId,
+    Expression<String>? sourceRef,
     Expression<bool>? done,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -44947,6 +44989,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
       if (projectId != null) 'project_id': projectId,
       if (linkedActionId != null) 'linked_action_id': linkedActionId,
       if (objectiveId != null) 'objective_id': objectiveId,
+      if (sourceRef != null) 'source_ref': sourceRef,
       if (done != null) 'done': done,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -44965,6 +45008,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
     Value<String?>? projectId,
     Value<String?>? linkedActionId,
     Value<String?>? objectiveId,
+    Value<String?>? sourceRef,
     Value<bool>? done,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -44981,6 +45025,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
       projectId: projectId ?? this.projectId,
       linkedActionId: linkedActionId ?? this.linkedActionId,
       objectiveId: objectiveId ?? this.objectiveId,
+      sourceRef: sourceRef ?? this.sourceRef,
       done: done ?? this.done,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -45021,6 +45066,9 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
     if (objectiveId.present) {
       map['objective_id'] = Variable<String>(objectiveId.value);
     }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
     if (done.present) {
       map['done'] = Variable<bool>(done.value);
     }
@@ -45049,6 +45097,7 @@ class DayPlanBlocksCompanion extends UpdateCompanion<DayPlanBlock> {
           ..write('projectId: $projectId, ')
           ..write('linkedActionId: $linkedActionId, ')
           ..write('objectiveId: $objectiveId, ')
+          ..write('sourceRef: $sourceRef, ')
           ..write('done: $done, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -45710,6 +45759,17 @@ class $WeekPlanObjectivesTable extends WeekPlanObjectives
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceRefMeta = const VerificationMeta(
+    'sourceRef',
+  );
+  @override
+  late final GeneratedColumn<String> sourceRef = GeneratedColumn<String>(
+    'source_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -45747,6 +45807,7 @@ class $WeekPlanObjectivesTable extends WeekPlanObjectives
     done,
     dayAllocationsJson,
     carriedFromId,
+    sourceRef,
     createdAt,
     updatedAt,
   ];
@@ -45846,6 +45907,12 @@ class $WeekPlanObjectivesTable extends WeekPlanObjectives
         ),
       );
     }
+    if (data.containsKey('source_ref')) {
+      context.handle(
+        _sourceRefMeta,
+        sourceRef.isAcceptableOrUnknown(data['source_ref']!, _sourceRefMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -45911,6 +45978,10 @@ class $WeekPlanObjectivesTable extends WeekPlanObjectives
         DriftSqlType.string,
         data['${effectivePrefix}carried_from_id'],
       ),
+      sourceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_ref'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -45941,6 +46012,7 @@ class WeekPlanObjective extends DataClass
   final bool done;
   final String dayAllocationsJson;
   final String? carriedFromId;
+  final String? sourceRef;
   final DateTime createdAt;
   final DateTime updatedAt;
   const WeekPlanObjective({
@@ -45955,6 +46027,7 @@ class WeekPlanObjective extends DataClass
     required this.done,
     required this.dayAllocationsJson,
     this.carriedFromId,
+    this.sourceRef,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -45981,6 +46054,9 @@ class WeekPlanObjective extends DataClass
     map['day_allocations_json'] = Variable<String>(dayAllocationsJson);
     if (!nullToAbsent || carriedFromId != null) {
       map['carried_from_id'] = Variable<String>(carriedFromId);
+    }
+    if (!nullToAbsent || sourceRef != null) {
+      map['source_ref'] = Variable<String>(sourceRef);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -46010,6 +46086,9 @@ class WeekPlanObjective extends DataClass
       carriedFromId: carriedFromId == null && nullToAbsent
           ? const Value.absent()
           : Value(carriedFromId),
+      sourceRef: sourceRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRef),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -46034,6 +46113,7 @@ class WeekPlanObjective extends DataClass
         json['dayAllocationsJson'],
       ),
       carriedFromId: serializer.fromJson<String?>(json['carriedFromId']),
+      sourceRef: serializer.fromJson<String?>(json['sourceRef']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -46053,6 +46133,7 @@ class WeekPlanObjective extends DataClass
       'done': serializer.toJson<bool>(done),
       'dayAllocationsJson': serializer.toJson<String>(dayAllocationsJson),
       'carriedFromId': serializer.toJson<String?>(carriedFromId),
+      'sourceRef': serializer.toJson<String?>(sourceRef),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -46070,6 +46151,7 @@ class WeekPlanObjective extends DataClass
     bool? done,
     String? dayAllocationsJson,
     Value<String?> carriedFromId = const Value.absent(),
+    Value<String?> sourceRef = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => WeekPlanObjective(
@@ -46088,6 +46170,7 @@ class WeekPlanObjective extends DataClass
     carriedFromId: carriedFromId.present
         ? carriedFromId.value
         : this.carriedFromId,
+    sourceRef: sourceRef.present ? sourceRef.value : this.sourceRef,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -46114,6 +46197,7 @@ class WeekPlanObjective extends DataClass
       carriedFromId: data.carriedFromId.present
           ? data.carriedFromId.value
           : this.carriedFromId,
+      sourceRef: data.sourceRef.present ? data.sourceRef.value : this.sourceRef,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -46133,6 +46217,7 @@ class WeekPlanObjective extends DataClass
           ..write('done: $done, ')
           ..write('dayAllocationsJson: $dayAllocationsJson, ')
           ..write('carriedFromId: $carriedFromId, ')
+          ..write('sourceRef: $sourceRef, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -46152,6 +46237,7 @@ class WeekPlanObjective extends DataClass
     done,
     dayAllocationsJson,
     carriedFromId,
+    sourceRef,
     createdAt,
     updatedAt,
   );
@@ -46170,6 +46256,7 @@ class WeekPlanObjective extends DataClass
           other.done == this.done &&
           other.dayAllocationsJson == this.dayAllocationsJson &&
           other.carriedFromId == this.carriedFromId &&
+          other.sourceRef == this.sourceRef &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -46186,6 +46273,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
   final Value<bool> done;
   final Value<String> dayAllocationsJson;
   final Value<String?> carriedFromId;
+  final Value<String?> sourceRef;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -46201,6 +46289,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
     this.done = const Value.absent(),
     this.dayAllocationsJson = const Value.absent(),
     this.carriedFromId = const Value.absent(),
+    this.sourceRef = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -46217,6 +46306,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
     this.done = const Value.absent(),
     this.dayAllocationsJson = const Value.absent(),
     this.carriedFromId = const Value.absent(),
+    this.sourceRef = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -46235,6 +46325,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
     Expression<bool>? done,
     Expression<String>? dayAllocationsJson,
     Expression<String>? carriedFromId,
+    Expression<String>? sourceRef,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -46252,6 +46343,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
       if (dayAllocationsJson != null)
         'day_allocations_json': dayAllocationsJson,
       if (carriedFromId != null) 'carried_from_id': carriedFromId,
+      if (sourceRef != null) 'source_ref': sourceRef,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -46270,6 +46362,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
     Value<bool>? done,
     Value<String>? dayAllocationsJson,
     Value<String?>? carriedFromId,
+    Value<String?>? sourceRef,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -46286,6 +46379,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
       done: done ?? this.done,
       dayAllocationsJson: dayAllocationsJson ?? this.dayAllocationsJson,
       carriedFromId: carriedFromId ?? this.carriedFromId,
+      sourceRef: sourceRef ?? this.sourceRef,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -46328,6 +46422,9 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
     if (carriedFromId.present) {
       map['carried_from_id'] = Variable<String>(carriedFromId.value);
     }
+    if (sourceRef.present) {
+      map['source_ref'] = Variable<String>(sourceRef.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -46354,6 +46451,7 @@ class WeekPlanObjectivesCompanion extends UpdateCompanion<WeekPlanObjective> {
           ..write('done: $done, ')
           ..write('dayAllocationsJson: $dayAllocationsJson, ')
           ..write('carriedFromId: $carriedFromId, ')
+          ..write('sourceRef: $sourceRef, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -47405,6 +47503,214 @@ class QuarterGoalsCompanion extends UpdateCompanion<QuarterGoal> {
   }
 }
 
+class $LocalMetaTable extends LocalMeta
+    with TableInfo<$LocalMetaTable, LocalMetaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalMetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalMetaData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  LocalMetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalMetaData(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalMetaTable createAlias(String alias) {
+    return $LocalMetaTable(attachedDatabase, alias);
+  }
+}
+
+class LocalMetaData extends DataClass implements Insertable<LocalMetaData> {
+  final String key;
+  final String value;
+  const LocalMetaData({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  LocalMetaCompanion toCompanion(bool nullToAbsent) {
+    return LocalMetaCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory LocalMetaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalMetaData(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  LocalMetaData copyWith({String? key, String? value}) =>
+      LocalMetaData(key: key ?? this.key, value: value ?? this.value);
+  LocalMetaData copyWithCompanion(LocalMetaCompanion data) {
+    return LocalMetaData(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalMetaData(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalMetaData &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class LocalMetaCompanion extends UpdateCompanion<LocalMetaData> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const LocalMetaCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalMetaCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<LocalMetaData> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalMetaCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return LocalMetaCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalMetaCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -47522,6 +47828,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $WeekPlanObjectivesTable(this);
   late final $QuarterPlansTable quarterPlans = $QuarterPlansTable(this);
   late final $QuarterGoalsTable quarterGoals = $QuarterGoalsTable(this);
+  late final $LocalMetaTable localMeta = $LocalMetaTable(this);
   late final ProjectDao projectDao = ProjectDao(this as AppDatabase);
   late final ProgrammeDao programmeDao = ProgrammeDao(this as AppDatabase);
   late final ProgrammeLinksDao programmeLinksDao = ProgrammeLinksDao(
@@ -47656,6 +47963,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     weekPlanObjectives,
     quarterPlans,
     quarterGoals,
+    localMeta,
   ];
 }
 
@@ -84695,6 +85003,7 @@ typedef $$DayPlanBlocksTableCreateCompanionBuilder =
       Value<String?> projectId,
       Value<String?> linkedActionId,
       Value<String?> objectiveId,
+      Value<String?> sourceRef,
       Value<bool> done,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -84712,6 +85021,7 @@ typedef $$DayPlanBlocksTableUpdateCompanionBuilder =
       Value<String?> projectId,
       Value<String?> linkedActionId,
       Value<String?> objectiveId,
+      Value<String?> sourceRef,
       Value<bool> done,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -84797,6 +85107,11 @@ class $$DayPlanBlocksTableFilterComposer
 
   ColumnFilters<String> get objectiveId => $composableBuilder(
     column: $table.objectiveId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -84893,6 +85208,11 @@ class $$DayPlanBlocksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get done => $composableBuilder(
     column: $table.done,
     builder: (column) => ColumnOrderings(column),
@@ -84974,6 +85294,9 @@ class $$DayPlanBlocksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
   GeneratedColumn<bool> get done =>
       $composableBuilder(column: $table.done, builder: (column) => column);
 
@@ -85045,6 +85368,7 @@ class $$DayPlanBlocksTableTableManager
                 Value<String?> projectId = const Value.absent(),
                 Value<String?> linkedActionId = const Value.absent(),
                 Value<String?> objectiveId = const Value.absent(),
+                Value<String?> sourceRef = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -85060,6 +85384,7 @@ class $$DayPlanBlocksTableTableManager
                 projectId: projectId,
                 linkedActionId: linkedActionId,
                 objectiveId: objectiveId,
+                sourceRef: sourceRef,
                 done: done,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -85077,6 +85402,7 @@ class $$DayPlanBlocksTableTableManager
                 Value<String?> projectId = const Value.absent(),
                 Value<String?> linkedActionId = const Value.absent(),
                 Value<String?> objectiveId = const Value.absent(),
+                Value<String?> sourceRef = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -85092,6 +85418,7 @@ class $$DayPlanBlocksTableTableManager
                 projectId: projectId,
                 linkedActionId: linkedActionId,
                 objectiveId: objectiveId,
+                sourceRef: sourceRef,
                 done: done,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -85552,6 +85879,7 @@ typedef $$WeekPlanObjectivesTableCreateCompanionBuilder =
       Value<bool> done,
       Value<String> dayAllocationsJson,
       Value<String?> carriedFromId,
+      Value<String?> sourceRef,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -85569,6 +85897,7 @@ typedef $$WeekPlanObjectivesTableUpdateCompanionBuilder =
       Value<bool> done,
       Value<String> dayAllocationsJson,
       Value<String?> carriedFromId,
+      Value<String?> sourceRef,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -85666,6 +85995,11 @@ class $$WeekPlanObjectivesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -85759,6 +86093,11 @@ class $$WeekPlanObjectivesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourceRef => $composableBuilder(
+    column: $table.sourceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -85840,6 +86179,9 @@ class $$WeekPlanObjectivesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get sourceRef =>
+      $composableBuilder(column: $table.sourceRef, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -85914,6 +86256,7 @@ class $$WeekPlanObjectivesTableTableManager
                 Value<bool> done = const Value.absent(),
                 Value<String> dayAllocationsJson = const Value.absent(),
                 Value<String?> carriedFromId = const Value.absent(),
+                Value<String?> sourceRef = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -85929,6 +86272,7 @@ class $$WeekPlanObjectivesTableTableManager
                 done: done,
                 dayAllocationsJson: dayAllocationsJson,
                 carriedFromId: carriedFromId,
+                sourceRef: sourceRef,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -85946,6 +86290,7 @@ class $$WeekPlanObjectivesTableTableManager
                 Value<bool> done = const Value.absent(),
                 Value<String> dayAllocationsJson = const Value.absent(),
                 Value<String?> carriedFromId = const Value.absent(),
+                Value<String?> sourceRef = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -85961,6 +86306,7 @@ class $$WeekPlanObjectivesTableTableManager
                 done: done,
                 dayAllocationsJson: dayAllocationsJson,
                 carriedFromId: carriedFromId,
+                sourceRef: sourceRef,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -86781,6 +87127,145 @@ typedef $$QuarterGoalsTableProcessedTableManager =
       QuarterGoal,
       PrefetchHooks Function({bool quarterPlanId})
     >;
+typedef $$LocalMetaTableCreateCompanionBuilder =
+    LocalMetaCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$LocalMetaTableUpdateCompanionBuilder =
+    LocalMetaCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$LocalMetaTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalMetaTable> {
+  $$LocalMetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalMetaTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalMetaTable> {
+  $$LocalMetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalMetaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalMetaTable> {
+  $$LocalMetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$LocalMetaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalMetaTable,
+          LocalMetaData,
+          $$LocalMetaTableFilterComposer,
+          $$LocalMetaTableOrderingComposer,
+          $$LocalMetaTableAnnotationComposer,
+          $$LocalMetaTableCreateCompanionBuilder,
+          $$LocalMetaTableUpdateCompanionBuilder,
+          (
+            LocalMetaData,
+            BaseReferences<_$AppDatabase, $LocalMetaTable, LocalMetaData>,
+          ),
+          LocalMetaData,
+          PrefetchHooks Function()
+        > {
+  $$LocalMetaTableTableManager(_$AppDatabase db, $LocalMetaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalMetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalMetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalMetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalMetaCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalMetaCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalMetaTable,
+      LocalMetaData,
+      $$LocalMetaTableFilterComposer,
+      $$LocalMetaTableOrderingComposer,
+      $$LocalMetaTableAnnotationComposer,
+      $$LocalMetaTableCreateCompanionBuilder,
+      $$LocalMetaTableUpdateCompanionBuilder,
+      (
+        LocalMetaData,
+        BaseReferences<_$AppDatabase, $LocalMetaTable, LocalMetaData>,
+      ),
+      LocalMetaData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -86932,6 +87417,8 @@ class $AppDatabaseManager {
       $$QuarterPlansTableTableManager(_db, _db.quarterPlans);
   $$QuarterGoalsTableTableManager get quarterGoals =>
       $$QuarterGoalsTableTableManager(_db, _db.quarterGoals);
+  $$LocalMetaTableTableManager get localMeta =>
+      $$LocalMetaTableTableManager(_db, _db.localMeta);
 }
 
 mixin _$ProjectDaoMixin on DatabaseAccessor<AppDatabase> {

@@ -359,6 +359,35 @@ void main() {
     });
   });
 
+  test('a dependency marker shows once, due at its end, until complete', () {
+    final h = _build(acts: [
+      // Like "AWS Business Case Approved": one day, months ago, not done.
+      _act('dm1', start: '2026-09-22', end: '2026-09-22',
+          type: 'dependency_marker', status: 'at_risk'),
+      // A marker spanning a range is due at its end.
+      _act('dm2', start: '2026-09-01', end: '2026-09-25',
+          type: 'dependency_marker'),
+      _act('dm3', start: '2026-09-22', end: '2026-09-22',
+          type: 'dependency_marker', status: 'complete'),
+    ]);
+    final dm1 = h.overdue.where((i) => i.id == 'dm1').toList();
+    expect(dm1, hasLength(1), reason: 'once, not as a start and an end');
+    expect(dm1.single.dateKind, 'Dependency due');
+    expect(dm1.single.kind, PlanningKind.milestone);
+    expect(dm1.single.label, '[WP1] Act dm1');
+    final dm2 = [
+      ...h.overdue,
+      ...h.today,
+      for (final d in h.restOfWeek) ...d.items,
+    ].where((i) => i.id == 'dm2').toList();
+    expect(dm2.single.dueIso, '2026-09-25');
+    expect(
+      [...h.overdue, ...h.today].any((i) => i.id == 'dm3'),
+      isFalse,
+      reason: 'complete drops it',
+    );
+  });
+
   test('day labels', () {
     expect(planningDayLabel(DateTime(2026, 9, 25)), 'Fri 25 Sep');
     expect(planningDayLabel(DateTime(2026, 10, 4)), 'Sun 4 Oct');

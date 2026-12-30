@@ -87,6 +87,10 @@ class WeekPlanDao extends DatabaseAccessor<AppDatabase>
         .watch();
   }
 
+  Future<WeekPlanObjective?> getObjectiveById(String id) =>
+      (select(weekPlanObjectives)..where((t) => t.id.equals(id)))
+          .getSingleOrNull();
+
   Future<List<WeekPlanObjective>> getObjectivesForPlan(String planId) {
     return (select(weekPlanObjectives)
           ..where((t) => t.weekPlanId.equals(planId))
@@ -106,6 +110,7 @@ class WeekPlanDao extends DatabaseAccessor<AppDatabase>
     int? targetBlocks,
     String? dayAllocationsJson,
     String? carriedFromId,
+    String? sourceRef,
   }) async {
     final id = _uuid.v4();
     await transaction(() async {
@@ -123,6 +128,7 @@ class WeekPlanDao extends DatabaseAccessor<AppDatabase>
         goalId: Value(goalId),
         targetBlocks: Value(targetBlocks),
         dayAllocationsJson: Value(dayAllocationsJson ?? '{}'),
+        sourceRef: Value(sourceRef),
         carriedFromId: Value(carriedFromId),
       ));
       await _touchPlan(planId);

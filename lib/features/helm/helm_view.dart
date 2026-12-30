@@ -10,9 +10,10 @@ import '../../core/helm/day_plan_logic.dart';
 import '../../shared/utils/date_utils.dart' as du;
 import '../../core/helm/combine_latest.dart';
 import '../../core/helm/helm_lens.dart';
+import '../../core/helm/helm_source.dart';
 import '../../core/helm/planning_horizon.dart';
+import 'helm_item_popup.dart';
 import 'helm_lens_chip.dart';
-import '../raid/risk_review_session_dialog.dart';
 import '../../core/helm/project_headline.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/project_provider.dart';
@@ -91,6 +92,11 @@ class _RailDrag {
   final String? linkedActionId;
   final String? objectiveId;
 
+  /// The item this came from (`risk:<id>`, core/helm/helm_source.dart),
+  /// so the block or rock it makes can open it later. The week view reads
+  /// it dynamically, like the other fields.
+  final String? sourceRef;
+
   /// How long a block the drop makes. Null means one grid slot; a rock
   /// from the week plan carries its allocated length.
   final int? lengthMinutes;
@@ -100,13 +106,14 @@ class _RailDrag {
     this.projectId,
     this.linkedActionId,
     this.objectiveId,
+    this.sourceRef,
     this.lengthMinutes,
   });
 }
 
 class HelmView extends StatefulWidget {
-  // Rail item click-through. Items come from EVERY project, so the shell
-  // switches the active project before navigating + opening the dialog.
+  // Rail item click-through. Items come from EVERY project; the shell
+  // opens each in a pop-up over Helm without switching project.
   final void Function(ProjectAction)? onOpenAction;
   final void Function(Risk)? onOpenRisk;
   final void Function(Issue)? onOpenIssue;
@@ -1179,6 +1186,7 @@ class _RevisionColumn extends StatelessWidget {
         projectId: payload.projectId,
         linkedActionId: payload.linkedActionId,
         objectiveId: payload.objectiveId,
+        sourceRef: payload.sourceRef,
       );
     }
   }
@@ -1249,6 +1257,22 @@ class _RevisionColumn extends StatelessWidget {
   }
 
   Future<void> _editBlock(BuildContext context, DayPlanBlock b) async {
+    // A block opens its own source, else its rock's (blocks placed before
+    // blocks carried a source still find it through the rock).
+    var source = effectiveSource(
+      sourceRef: b.sourceRef,
+      linkedActionId: b.linkedActionId,
+    );
+    if (source == null && b.objectiveId != null) {
+      final rock = await db.weekPlanDao.getObjectiveById(b.objectiveId!);
+      if (rock != null) {
+        source = effectiveSource(
+          sourceRef: rock.sourceRef,
+          linkedActionId: rock.linkedActionId,
+        );
+      }
+    }
+    if (!context.mounted) return;
     final result = await showDialog<_BlockDialogResult>(
       context: context,
       builder: (_) => _BlockDialog(
@@ -1259,9 +1283,16 @@ class _RevisionColumn extends StatelessWidget {
         label: b.label,
         kind: b.kind,
         isEdit: true,
+        source: source,
       ),
     );
     if (result == null) return;
+    if (result.openSource) {
+      if (source != null && context.mounted) {
+        await openHelmSourceOrSay(context, db, source);
+      }
+      return;
+    }
     if (result.deleted) {
       await db.dayPlanDao.deleteBlock(plan.id, b.id);
       return;
@@ -1376,12 +1407,16 @@ class _BlockDialogResult {
   final int startMinute;
   final int endMinute;
   final bool deleted;
+
+  /// Closed with "Open …": open the block's source item instead.
+  final bool openSource;
   const _BlockDialogResult({
     required this.label,
     required this.kind,
     required this.startMinute,
     required this.endMinute,
     this.deleted = false,
+    this.openSource = false,
   });
 }
 
@@ -1394,6 +1429,9 @@ class _BlockDialog extends StatefulWidget {
   final int dayStart;
   final int dayEnd;
 
+  /// The block's source item, when it has one: shows an "Open …" button.
+  final HelmSource? source;
+
   const _BlockDialog({
     required this.startMinute,
     required this.endMinute,
@@ -1402,6 +1440,7 @@ class _BlockDialog extends StatefulWidget {
     this.label = '',
     this.kind = 'focus',
     this.isEdit = false,
+    this.source,
   });
 
   @override
@@ -1517,6 +1556,20 @@ class _BlockDialogState extends State<_BlockDialog> {
         ),
       ),
       actions: [
+        if (widget.source case final src?)
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).pop(
+              const _BlockDialogResult(
+                label: '',
+                kind: '',
+                startMinute: 0,
+                endMinute: 0,
+                openSource: true,
+              ),
+            ),
+            icon: const Icon(Icons.open_in_new, size: 16),
+            label: Text('Open ${src.noun}'),
+          ),
         if (widget.isEdit)
           TextButton(
             onPressed: () => Navigator.of(context).pop(
@@ -1566,44 +1619,6 @@ Stream<PlanningHorizon> horizonStream(
   ),
 );
 
-/// Opens the register item behind a horizon row through the shell's
-/// callbacks. Plan activities have no dialog here (they live in Plan).
-Future<void> openPlanningItem(
-  AppDatabase db,
-  PlanningItem it, {
-  void Function(ProjectAction)? onOpenAction,
-  void Function(Risk)? onOpenRisk,
-  void Function(Issue)? onOpenIssue,
-  void Function(ProgramDependency)? onOpenDependency,
-  void Function(Decision)? onOpenDecision,
-  void Function(String projectId)? onOpenReviewSession,
-}) async {
-  switch (it.kind) {
-    case PlanningKind.action:
-      final a = await db.actionsDao.getActionById(it.id);
-      if (a != null) onOpenAction?.call(a);
-    case PlanningKind.riskReviewSession:
-      onOpenReviewSession?.call(it.projectId);
-    case PlanningKind.decision:
-      final d = await db.decisionsDao.getDecisionById(it.id);
-      if (d != null) onOpenDecision?.call(d);
-    case PlanningKind.dependency:
-      final d = await db.raidDao.getDependencyById(it.id);
-      if (d != null) onOpenDependency?.call(d);
-    case PlanningKind.riskTreatment:
-    case PlanningKind.riskReview:
-      final r = await db.raidDao.getRiskById(it.id);
-      if (r != null) onOpenRisk?.call(r);
-    case PlanningKind.issue:
-      final i = await db.raidDao.getIssueById(it.id);
-      if (i != null) onOpenIssue?.call(i);
-    case PlanningKind.activityStart:
-    case PlanningKind.activityEnd:
-    case PlanningKind.milestone:
-      break;
-  }
-}
-
 /// A horizon row as a draggable rail card.
 Widget planningItemCard(
   PlanningItem it,
@@ -1625,6 +1640,7 @@ Widget planningItemCard(
       kind: isAction ? 'focus' : 'admin',
       projectId: it.projectId,
       linkedActionId: it.linkedActionId,
+      sourceRef: sourceForPlanningItem(it).encode(),
     ),
     onTap: onTap,
   );
@@ -1802,6 +1818,12 @@ class _PlannedForDay extends StatelessWidget {
             ),
           ),
         ),
+        if (effectiveSource(
+              sourceRef: r.objective.sourceRef,
+              linkedActionId: r.objective.linkedActionId,
+            )
+            case final src?)
+          HelmOpenSourceButton(db: db, source: src),
         const SizedBox(width: 4),
         Icon(Icons.drag_indicator, size: 14, color: KColors.textMuted),
       ],
@@ -1813,6 +1835,7 @@ class _PlannedForDay extends StatelessWidget {
         projectId: r.objective.projectId,
         linkedActionId: r.objective.linkedActionId,
         objectiveId: r.objective.id,
+        sourceRef: r.objective.sourceRef,
         lengthMinutes: r.lengthMinutes,
       ),
       feedback: Material(
@@ -1868,6 +1891,7 @@ class _PlannedForDay extends StatelessWidget {
         projectId: b.projectId,
         linkedActionId: b.linkedActionId,
         objectiveId: b.objectiveId,
+        sourceRef: b.sourceRef,
       );
     }
   }
@@ -2304,6 +2328,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                       label: 'Risk: ${topRisk.title ?? topRisk.description}',
                       kind: 'admin',
                       projectId: pid,
+                      sourceRef: HelmSource(HelmSourceKind.risk, topRisk.id).encode(),
                     ),
                     onTap: widget.onOpenRisk == null
                         ? null
@@ -2321,6 +2346,12 @@ class _PlanningRailState extends State<_PlanningRail> {
                       label: 'Milestone: ${next.activity.name}',
                       kind: 'admin',
                       projectId: pid,
+                      sourceRef: HelmSource(HelmSourceKind.activity, next.activity.id).encode(),
+                    ),
+                    onTap: () => openHelmSourceOrSay(
+                      context,
+                      db,
+                      HelmSource(HelmSourceKind.activity, next.activity.id),
                     ),
                   ),
                 if (behind.isNotEmpty) const _RailDayHeader(label: 'Behind'),
@@ -2414,34 +2445,10 @@ class _PlanningRailState extends State<_PlanningRail> {
   Widget _horizonItem(PlanningItem it, Color bar) =>
       planningItemCard(it, bar, onTap: () => _openHorizonItem(it));
 
-  Future<void> _openHorizonItem(PlanningItem it) async {
-    switch (it.kind) {
-      case PlanningKind.action:
-        final a = await db.actionsDao.getActionById(it.id);
-        if (a != null) widget.onOpenAction?.call(a);
-      case PlanningKind.decision:
-        final d = await db.decisionsDao.getDecisionById(it.id);
-        if (d != null) widget.onOpenDecision?.call(d);
-      case PlanningKind.dependency:
-        final d = await db.raidDao.getDependencyById(it.id);
-        if (d != null) widget.onOpenDependency?.call(d);
-      case PlanningKind.riskTreatment:
-      case PlanningKind.riskReview:
-        final r = await db.raidDao.getRiskById(it.id);
-        if (r != null) widget.onOpenRisk?.call(r);
-      case PlanningKind.riskReviewSession:
-        // The rolled-up row IS the work: sit the review here and now.
-        if (mounted) await showRiskReviewSession(context, db, it.projectId);
-      case PlanningKind.issue:
-        final i = await db.raidDao.getIssueById(it.id);
-        if (i != null) widget.onOpenIssue?.call(i);
-      case PlanningKind.activityStart:
-      case PlanningKind.activityEnd:
-      case PlanningKind.milestone:
-        // Plan activities open in the Plan view; nothing to open here.
-        break;
-    }
-  }
+  /// Opens the item behind a horizon row in a pop-up over Helm — the
+  /// same full form as its register or Plan — without leaving Helm.
+  Future<void> _openHorizonItem(PlanningItem it) =>
+      openHelmSourceOrSay(context, db, sourceForPlanningItem(it));
 
   List<Widget> _browseSections() => [
     _actionSection(
@@ -2521,6 +2528,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                       projectId: o.projectId,
                       linkedActionId: o.linkedActionId,
                       objectiveId: o.id,
+                      sourceRef: o.sourceRef,
                     ),
                   ),
               ],
@@ -2575,15 +2583,15 @@ class _PlanningRailState extends State<_PlanningRail> {
                       kind: b.kind,
                       projectId: b.projectId,
                       linkedActionId: b.linkedActionId,
+                      sourceRef: b.sourceRef,
                     ),
-                    onTap: b.linkedActionId == null
-                        ? null
-                        : () async {
-                            final a = await db.actionsDao.getActionById(
-                              b.linkedActionId!,
-                            );
-                            if (a != null) widget.onOpenAction?.call(a);
-                          },
+                    onTap: switch (effectiveSource(
+                      sourceRef: b.sourceRef,
+                      linkedActionId: b.linkedActionId,
+                    )) {
+                      null => null,
+                      final src => () => openHelmSourceOrSay(context, db, src),
+                    },
                   ),
               ],
             );
@@ -2627,6 +2635,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                   kind: 'focus',
                   projectId: item.action.projectId,
                   linkedActionId: item.action.id,
+                  sourceRef: HelmSource(HelmSourceKind.action, item.action.id).encode(),
                 ),
                 onTap: widget.onOpenAction == null
                     ? null
@@ -2669,6 +2678,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                   label: 'Risk: ${item.risk.description}',
                   kind: 'admin',
                   projectId: item.risk.projectId,
+                  sourceRef: HelmSource(HelmSourceKind.risk, item.risk.id).encode(),
                 ),
                 onTap: widget.onOpenRisk == null
                     ? null
@@ -2706,6 +2716,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                       '${item.issue.title?.isNotEmpty == true ? item.issue.title! : item.issue.description}',
                   kind: 'focus',
                   projectId: item.issue.projectId,
+                  sourceRef: HelmSource(HelmSourceKind.issue, item.issue.id).encode(),
                 ),
                 onTap: widget.onOpenIssue == null
                     ? null
@@ -2739,6 +2750,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                   label: 'Validate: ${item.assumption.description}',
                   kind: 'admin',
                   projectId: item.assumption.projectId,
+                  sourceRef: HelmSource(HelmSourceKind.assumption, item.assumption.id).encode(),
                 ),
                 onTap: widget.onOpenAssumption == null
                     ? null
@@ -2772,6 +2784,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                   label: 'Chase: ${item.dependency.description}',
                   kind: 'admin',
                   projectId: item.dependency.projectId,
+                  sourceRef: HelmSource(HelmSourceKind.dependency, item.dependency.id).encode(),
                 ),
                 onTap: widget.onOpenDependency == null
                     ? null
@@ -2812,6 +2825,7 @@ class _PlanningRailState extends State<_PlanningRail> {
                   label: 'Decide: ${item.decision.description}',
                   kind: 'admin',
                   projectId: item.decision.projectId,
+                  sourceRef: HelmSource(HelmSourceKind.decision, item.decision.id).encode(),
                 ),
                 onTap: widget.onOpenDecision == null
                     ? null

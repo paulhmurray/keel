@@ -7,10 +7,11 @@ import 'package:keel/core/helm/week_ritual.dart';
 /// 30-minute slots.
 WeekPlanObjective _obj(String id, String label,
         {String alloc = '{}', int? target, bool done = false,
-        String? projectId, String? actionId}) =>
+        String? projectId, String? actionId, String? sourceRef}) =>
     WeekPlanObjective(
       id: id, weekPlanId: 'w', sortOrder: 0, label: label,
       projectId: projectId, linkedActionId: actionId, targetBlocks: target,
+      sourceRef: sourceRef,
       done: done, dayAllocationsJson: alloc,
       createdAt: DateTime(2026), updatedAt: DateTime(2026),
     );
@@ -107,6 +108,17 @@ void main() {
       expect(out[1].objectiveId, 'a');
       expect(out[1].projectId, 'p1');
       expect(out[1].linkedActionId, 'ac1');
+    });
+
+    test('a placed rock carries the item it came from onto its block', () {
+      final out = prefillBlocks(
+        objectives: [
+          _obj('a', '[AWS] Business case approved',
+              alloc: '{"0":1}', sourceRef: 'activity:m1'),
+        ],
+        weekday: 0, dayStart: 540, dayEnd: 1020,
+      );
+      expect(out.single.sourceRef, 'activity:m1');
     });
 
     test('a rock that cannot fit is appended rather than dropped', () {

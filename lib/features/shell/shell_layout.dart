@@ -47,6 +47,8 @@ import '../status/status_view.dart';
 import '../charter/charter_view.dart';
 import '../finance/finance_view.dart';
 import '../helm/helm_view.dart';
+import '../helm/helm_item_popup.dart';
+import '../../core/helm/helm_source.dart';
 import '../charter/charter_migration_notice.dart';
 import '../../core/charter/charter_migration.dart';
 import '../../shared/widgets/update_banner.dart';
@@ -1162,123 +1164,32 @@ class _ShellLayoutState extends State<ShellLayout> {
   }
 
   // ── Helm rail "open this item" actions ─────────────────────────────
-  // Rail items span EVERY project, so unlike the sidebar openers these
-  // first switch the active project, then land on the item's section
-  // with its form dialog open in view mode.
+  // Rail items span EVERY project. They open in a pop-up over Helm (the
+  // register's own full form) without switching project or leaving Helm,
+  // so an item that is only "behind" because it wasn't updated can be
+  // fixed in place.
 
-  void _switchProjectForHelmItem(String projectId) {
-    final pp = context.read<ProjectProvider>();
-    if (pp.currentProjectId != projectId) pp.selectProjectById(projectId);
+  void _openFromHelm(HelmSourceKind kind, String id) {
+    openHelmSourceOrSay(context, context.read<AppDatabase>(),
+        HelmSource(kind, id));
   }
 
-  void _openActionFromHelm(ProjectAction a) {
-    _switchProjectForHelmItem(a.projectId);
-    final db = context.read<AppDatabase>();
-    setState(() => _selectedIndex = 5);
-    showDialog(
-      context: context,
-      builder: (_) => ActionFormDialog(
-        projectId: a.projectId,
-        db: db,
-        action: a,
-        startInViewMode: true,
-      ),
-    );
-  }
+  void _openActionFromHelm(ProjectAction a) =>
+      _openFromHelm(HelmSourceKind.action, a.id);
 
-  void _openRiskFromHelm(Risk r) {
-    _switchProjectForHelmItem(r.projectId);
-    final db = context.read<AppDatabase>();
-    setState(() {
-      _selectedIndex = 2;
-      _raidInitialTab = 0;
-      _raidNavSeq++;
-    });
-    showDialog(
-      context: context,
-      builder: (_) => RiskFormDialog(
-        projectId: r.projectId,
-        db: db,
-        risk: r,
-        startInViewMode: true,
-      ),
-    );
-  }
+  void _openRiskFromHelm(Risk r) => _openFromHelm(HelmSourceKind.risk, r.id);
 
-  void _openIssueFromHelm(Issue i) {
-    _switchProjectForHelmItem(i.projectId);
-    final db = context.read<AppDatabase>();
-    setState(() {
-      _selectedIndex = 2;
-      _raidInitialTab = 2;
-      _raidNavSeq++;
-    });
-    showDialog(
-      context: context,
-      builder: (_) => IssueFormDialog(
-        projectId: i.projectId,
-        db: db,
-        issue: i,
-        startInViewMode: true,
-      ),
-    );
-  }
+  void _openIssueFromHelm(Issue i) =>
+      _openFromHelm(HelmSourceKind.issue, i.id);
 
-  void _openAssumptionFromHelm(Assumption a) {
-    _switchProjectForHelmItem(a.projectId);
-    final db = context.read<AppDatabase>();
-    setState(() {
-      _selectedIndex = 2;
-      _raidInitialTab = 1;
-      _raidNavSeq++;
-    });
-    showDialog(
-      context: context,
-      builder: (_) => AssumptionFormDialog(
-        projectId: a.projectId,
-        db: db,
-        assumption: a,
-        startInViewMode: true,
-      ),
-    );
-  }
+  void _openAssumptionFromHelm(Assumption a) =>
+      _openFromHelm(HelmSourceKind.assumption, a.id);
 
-  void _openDependencyFromHelm(ProgramDependency d) {
-    _switchProjectForHelmItem(d.projectId);
-    final db = context.read<AppDatabase>();
-    setState(() {
-      _selectedIndex = 2;
-      _raidInitialTab = 3;
-      _raidNavSeq++;
-    });
-    showDialog(
-      context: context,
-      builder: (_) => DependencyFormDialog(
-        projectId: d.projectId,
-        db: db,
-        dependency: d,
-        startInViewMode: true,
-      ),
-    );
-  }
+  void _openDependencyFromHelm(ProgramDependency d) =>
+      _openFromHelm(HelmSourceKind.dependency, d.id);
 
-  void _openDecisionFromHelm(Decision d) {
-    _switchProjectForHelmItem(d.projectId);
-    final db = context.read<AppDatabase>();
-    setState(() {
-      _selectedIndex = 3;
-      _decisionsNavSeq++;
-    });
-    showDialog(
-      context: context,
-      builder: (_) => DecisionFormDialog(
-        projectId: d.projectId,
-        db: db,
-        decision: d,
-        startInViewMode: true,
-      ),
-    );
-  }
+  void _openDecisionFromHelm(Decision d) =>
+      _openFromHelm(HelmSourceKind.decision, d.id);
 
   void _showNewProjectDialog(BuildContext context) {
     final projectProvider = context.read<ProjectProvider>();

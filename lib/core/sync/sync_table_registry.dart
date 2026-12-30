@@ -112,4 +112,7 @@ const Set<String> localOnlyTables = {
   // Mobile-note inbox: fetched from the server's own /inbox endpoint, a
   // separate channel from project blobs.
   'inbox_items',
+  // Facts about this database file (which sync account owns it). Syncing
+  // it would defeat its purpose.
+  'local_meta',
 };

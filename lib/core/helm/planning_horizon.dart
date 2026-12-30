@@ -294,11 +294,18 @@ PlanningHorizon buildPlanningHorizon({
     final x = a.activity;
     if (x.status == 'complete') continue;
     final prefix = a.wpCode != null ? '[${a.wpCode}] ' : '';
+    // Point items have one date. A dependency marker is a point too: it
+    // shows once ("Dependency due"), not as a start and an end.
     final single = x.activityType == 'milestone' ||
         x.activityType == 'hard_deadline' ||
-        x.activityType == 'gate';
+        x.activityType == 'gate' ||
+        x.activityType == 'dependency_marker';
     if (single) {
-      if (!dated(x.startDate)) continue;
+      // A marker can span a range in Plan; it is due at its end.
+      final pointDate = x.activityType == 'dependency_marker'
+          ? (dated(x.endDate) ? x.endDate : x.startDate)
+          : x.startDate;
+      if (!dated(pointDate)) continue;
       items.add(PlanningItem(
         kind: PlanningKind.milestone,
         id: x.id,
@@ -308,9 +315,10 @@ PlanningHorizon buildPlanningHorizon({
         dateKind: switch (x.activityType) {
           'hard_deadline' => 'Hard deadline',
           'gate' => 'Gate',
+          'dependency_marker' => 'Dependency due',
           _ => 'Milestone',
         },
-        dueIso: x.startDate!.substring(0, 10),
+        dueIso: pointDate!.substring(0, 10),
         priority: x.activityType == 'hard_deadline' ? 3 : 2,
       ));
       continue;

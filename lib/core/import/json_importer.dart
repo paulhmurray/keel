@@ -1176,6 +1176,7 @@ class JsonImporter {
               projectId: Value(bm['project_id'] as String?),
               linkedActionId: Value(bm['linked_action_id'] as String?),
               objectiveId: Value(bm['objective_id'] as String?),
+              sourceRef: Value(bm['source_ref'] as String?),
               done: Value(bm['done'] as bool? ?? false),
               createdAt: Value(_parseDt(bm['created_at']) ?? DateTime.now()),
               updatedAt: Value(_parseDt(bm['updated_at']) ?? DateTime.now()),
@@ -1223,6 +1224,7 @@ class JsonImporter {
               dayAllocationsJson:
                   Value(om['day_allocations_json'] as String? ?? '{}'),
               carriedFromId: Value(om['carried_from_id'] as String?),
+              sourceRef: Value(om['source_ref'] as String?),
               createdAt: Value(_parseDt(om['created_at']) ?? DateTime.now()),
               updatedAt: Value(_parseDt(om['updated_at']) ?? DateTime.now()),
             ));

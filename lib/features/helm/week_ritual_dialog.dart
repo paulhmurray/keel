@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/database/database.dart';
 import '../../core/helm/day_plan_logic.dart';
+import '../../core/helm/helm_source.dart';
 import '../../core/helm/planning_horizon.dart';
 import '../../core/helm/week_ritual.dart';
 import '../../providers/settings_provider.dart';
@@ -55,6 +56,8 @@ class _Rock {
   String? linkedActionId;
   String? goalId;
   String? carriedFromId;
+  // The item it came from ("risk:<id>", see core/helm/helm_source.dart).
+  String? sourceRef;
   Map<int, int> alloc;
   bool done;
   _Rock({
@@ -64,6 +67,7 @@ class _Rock {
     this.linkedActionId,
     this.goalId,
     this.carriedFromId,
+    this.sourceRef,
     Map<int, int>? alloc,
     this.done = false,
   }) : alloc = {...?alloc};
@@ -256,6 +260,7 @@ class _WeekRitualDialogState extends State<WeekRitualDialog> {
           linkedActionId: o.linkedActionId,
           goalId: o.goalId,
           carriedFromId: o.carriedFromId,
+          sourceRef: o.sourceRef,
           alloc: parseDayAllocations(o.dayAllocationsJson),
           done: o.done,
         ),
@@ -301,6 +306,7 @@ class _WeekRitualDialogState extends State<WeekRitualDialog> {
             label: it.label,
             projectId: it.projectId,
             linkedActionId: it.linkedActionId,
+            sourceRef: sourceForPlanningItem(it).encode(),
           ),
         );
       }
@@ -340,6 +346,7 @@ class _WeekRitualDialogState extends State<WeekRitualDialog> {
             linkedActionId: row.objective.linkedActionId,
             goalId: row.objective.goalId,
             carriedFromId: row.objective.id,
+            sourceRef: row.objective.sourceRef,
           ),
         );
       } else if (!want && idx >= 0) {
@@ -444,6 +451,7 @@ class _WeekRitualDialogState extends State<WeekRitualDialog> {
           targetBlocks: total > 0 ? total : null,
           dayAllocationsJson: encodeDayAllocations(r.alloc),
           carriedFromId: r.carriedFromId,
+          sourceRef: r.sourceRef,
         );
       }
     }

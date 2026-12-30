@@ -968,6 +968,7 @@ class JsonExporter {
                 'project_id': b.projectId,
                 'linked_action_id': b.linkedActionId,
                 'objective_id': b.objectiveId,
+                'source_ref': b.sourceRef,
                 'done': b.done,
                 'created_at': b.createdAt.toIso8601String(),
                 'updated_at': b.updatedAt.toIso8601String(),
@@ -1002,6 +1003,7 @@ class JsonExporter {
                 'done': o.done,
                 'day_allocations_json': o.dayAllocationsJson,
                 'carried_from_id': o.carriedFromId,
+                'source_ref': o.sourceRef,
                 'created_at': o.createdAt.toIso8601String(),
                 'updated_at': o.updatedAt.toIso8601String(),
               })

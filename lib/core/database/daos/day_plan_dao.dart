@@ -99,6 +99,7 @@ class DayPlanDao extends DatabaseAccessor<AppDatabase> with _$DayPlanDaoMixin {
     String? projectId,
     String? linkedActionId,
     String? objectiveId,
+    String? sourceRef,
   }) async {
     final id = _uuid.v4();
     await transaction(() async {
@@ -114,6 +115,7 @@ class DayPlanDao extends DatabaseAccessor<AppDatabase> with _$DayPlanDaoMixin {
           projectId: Value(projectId),
           linkedActionId: Value(linkedActionId),
           objectiveId: Value(objectiveId),
+          sourceRef: Value(sourceRef),
         ),
       );
       await _touchPlan(planId);

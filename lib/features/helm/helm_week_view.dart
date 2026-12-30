@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/database/database.dart';
 import '../../core/helm/day_plan_logic.dart';
+import '../../core/helm/helm_source.dart';
+import 'helm_item_popup.dart';
 import '../../shared/theme/keel_colors.dart';
 import '../../core/helm/week_ritual.dart';
 import 'helm_view.dart' show blockKindColor;
@@ -608,6 +610,7 @@ class _ObjectivesPanel extends StatelessWidget {
               label: label,
               projectId: _railProjectId(data),
               linkedActionId: _railActionId(data),
+              sourceRef: _railSourceRef(data),
             );
           }
         }
@@ -769,6 +772,7 @@ class _ObjectivesPanel extends StatelessWidget {
                         children: [
                           for (final o in objectives)
                             _ObjectiveRow(
+                              db: db,
                               objective: o,
                               doneBlocks: objectiveDoneBlocks(
                                 o.id,
@@ -802,6 +806,14 @@ class _ObjectivesPanel extends StatelessWidget {
   String? _railProjectId(Object data) {
     try {
       return (data as dynamic).projectId as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? _railSourceRef(Object data) {
+    try {
+      return (data as dynamic).sourceRef as String?;
     } catch (_) {
       return null;
     }
@@ -848,12 +860,14 @@ class _ObjectivesPanel extends StatelessWidget {
 }
 
 class _ObjectiveRow extends StatelessWidget {
+  final AppDatabase db;
   final WeekPlanObjective objective;
   final int doneBlocks;
   final VoidCallback onToggleDone;
   final VoidCallback onTap;
 
   const _ObjectiveRow({
+    required this.db,
     required this.objective,
     required this.doneBlocks,
     required this.onToggleDone,
@@ -925,6 +939,14 @@ class _ObjectiveRow extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
+            if (effectiveSource(
+                  sourceRef: objective.sourceRef,
+                  linkedActionId: objective.linkedActionId,
+                )
+                case final src?) ...[
+              const SizedBox(width: 4),
+              HelmOpenSourceButton(db: db, source: src, size: 13),
             ],
           ],
         ),

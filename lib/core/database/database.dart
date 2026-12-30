@@ -1430,6 +1430,19 @@ class ReceivedAllocations extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Local facts about THIS database file, never synced. Holds the account
+/// that owns the file (`owner_user_id`): a file is bound to one sync
+/// account, and sync refuses to run against a file another account owns, so
+/// signing in as someone else can never upload this file's data under
+/// their name. See core/database/db_profiles.dart.
+class LocalMeta extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// PORTFOLIO-side: one computed pulse per linked programme per ISO week,
 /// applied from the `pulse` cascade kind. The payload (JSON, see
 /// core/portfolio/programme_pulse.dart) is the portfolio's minimum data
@@ -1629,6 +1642,10 @@ class DayPlanBlocks extends Table {
   // themselves: done blocks with this id count toward the objective's
   // target with zero bookkeeping.
   TextColumn get objectiveId => text().nullable()();
+  // The register or plan item this came from, as "kind:id" (e.g.
+  // "risk:<id>", "activity:<id>"; see core/helm/helm_source.dart), so
+  // Helm can open it in place. Null for free-text items (v71).
+  TextColumn get sourceRef => text().nullable()();
   BoolColumn get done => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -1691,6 +1708,10 @@ class WeekPlanObjectives extends Table {
       text().withDefault(const Constant('{}'))();
   // Set when the objective was carried over from last week's plan.
   TextColumn get carriedFromId => text().nullable()();
+  // The register or plan item this came from, as "kind:id" (e.g.
+  // "risk:<id>", "activity:<id>"; see core/helm/helm_source.dart), so
+  // Helm can open it in place. Null for free-text items (v71).
+  TextColumn get sourceRef => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
@@ -1817,6 +1838,7 @@ class QuarterGoals extends Table {
     WeekPlanObjectives,
     QuarterPlans,
     QuarterGoals,
+    LocalMeta,
   ],
   daos: [
     ProjectDao,
@@ -1862,7 +1884,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(QueryExecutor executor) : super(executor);
 
   @override
-  int get schemaVersion => 69;
+  int get schemaVersion => 71;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -2426,8 +2448,37 @@ class AppDatabase extends _$AppDatabase {
             // Stable Microsoft Project UIDs + last-export snapshot.
             await ensureColumn(programmeHeaders, programmeHeaders.msProjectState);
           }
+          if (from < 70) {
+            // Which sync account owns this database file. Used by the
+            // account-isolation work (web-parity); harmless until then.
+            await ensureTable(localMeta);
+          }
+          if (from < 71) {
+            // Helm blocks and rocks remember the item they came from.
+            await ensureColumn(dayPlanBlocks, dayPlanBlocks.sourceRef);
+            await ensureColumn(weekPlanObjectives, weekPlanObjectives.sourceRef);
+          }
         },
       );
+
+  // ── Local meta: facts about this database file ─────────────────────────
+
+  static const kOwnerUserIdKey = 'owner_user_id';
+
+  Future<String?> getLocalMeta(String key) async {
+    final row = await (select(localMeta)..where((t) => t.key.equals(key)))
+        .getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> setLocalMeta(String key, String value) => into(localMeta)
+      .insertOnConflictUpdate(LocalMetaCompanion.insert(key: key, value: value));
+
+  /// The sync account this file belongs to, or null if none has claimed it.
+  Future<String?> ownerUserId() => getLocalMeta(kOwnerUserIdKey);
+
+  Future<void> setOwnerUserId(String userId) =>
+      setLocalMeta(kOwnerUserIdKey, userId);
 
   /// Emits once whenever any table in the database is written to.
   Stream<void> watchAnyChange() {
